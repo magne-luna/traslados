@@ -16,6 +16,10 @@ interface RecorridosHabitualesEditorProps {
    * direcciones de este mismo catálogo (`Paciente.direcciones`), igual que hojas de ruta. */
   direcciones: Direccion[];
   repository: RecorridoHabitualRepository;
+  /** Año de la carpeta (datos-paciente-por-anio): solo se listan y se crean destinos de este año. */
+  anio: number;
+  /** Avisa los destinos de TODOS los años cada vez que cambian (la ficha los usa para las pestañas). */
+  onRecorridosChange?: (recorridos: RecorridoHabitual[]) => void;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -43,10 +47,18 @@ function etiquetaDireccion(direccion: Direccion): string {
 // system/components.tsx), que está hardwireado a `usePuedeEscribir()`. Se usa en cambio
 // `usePuedeEscribirModulo('hojas_de_ruta')` (variante parametrizada, creada para este caso) y un
 // `<fieldset disabled>` propio en vez de `<CamposSoloLectura>`.
-export function RecorridosHabitualesEditor({ pacienteId, direcciones, repository }: RecorridosHabitualesEditorProps) {
+export function RecorridosHabitualesEditor({ pacienteId, direcciones, repository, anio, onRecorridosChange }: RecorridosHabitualesEditorProps) {
   const puedeEscribir = usePuedeEscribirModulo('hojas_de_ruta');
 
-  const [recorridos, setRecorridos] = useState<RecorridoHabitual[]>([]);
+  const [todos, setTodos] = useState<RecorridoHabitual[]>([]);
+  const recorridos = todos.filter((recorrido) => recorrido.anio === anio);
+  function setRecorridos(actualizar: (prev: RecorridoHabitual[]) => RecorridoHabitual[]) {
+    setTodos((prev) => {
+      const siguiente = actualizar(prev);
+      onRecorridosChange?.(siguiente);
+      return siguiente;
+    });
+  }
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -65,7 +77,7 @@ export function RecorridosHabitualesEditor({ pacienteId, direcciones, repository
     repository
       .list(pacienteId)
       .then((datos) => {
-        if (active) setRecorridos(datos);
+        if (active) setRecorridos(() => datos);
       })
       .catch((err: unknown) => {
         if (active) setLoadError(toErrorMessage(err));
@@ -110,6 +122,7 @@ export function RecorridosHabitualesEditor({ pacienteId, direcciones, repository
           direccionFinalId,
           diaSemana,
           hora,
+          anio,
         };
         const creado = await repository.create(nuevo);
         setRecorridos((prev) => [...prev, creado]);

@@ -29,6 +29,9 @@ export interface RecorridoHabitual {
   diaSemana: DiaSemana;
   /** Formato 'HH:MM' (mismo criterio que `horaEstimada` en hojaDeRuta.ts). */
   hora: string;
+  /** Año al que pertenece el destino (carpetas por año, datos-paciente-por-anio D1). Las
+   *  direcciones siguen siendo comunes a todos los años. ⚠️ Campo agregado sobre el docx. */
+  anio: number;
 }
 
 /** Payload de alta: sin `id`, lo asigna el repository (Postgres, `default gen_random_uuid()` o

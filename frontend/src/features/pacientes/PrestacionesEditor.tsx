@@ -10,8 +10,11 @@ interface PrestacionesEditorProps {
   /** Dueño del catálogo — necesario para armar una `Prestacion` nueva (design.md D7: el catálogo
    * cuelga del paciente, nunca es global). */
   pacienteId: string;
+  /** Catálogo COMPLETO del paciente (todos los años); `onChange` siempre devuelve el completo. */
   prestaciones: Prestacion[];
   onChange: (prestaciones: Prestacion[]) => void;
+  /** Año de la carpeta (datos-paciente-por-anio): solo se listan y se crean prestaciones de este año. */
+  anio: number;
   /** presupuesto-prestaciones (design.md D1, tasks.md 4.3): cantidad de presupuestos asociados a
    * cada prestación (`Prestacion.id` → cantidad), calculada por quien use este editor (mismo
    * criterio que `documentosPorDireccion` en `DireccionesEditor` — este componente nunca hace su
@@ -32,7 +35,9 @@ interface PrestacionesEditorProps {
 // sobre "ocultar las inactivas" porque el catálogo es historial además de selector: un presupuesto
 // viejo (PR 2) puede referenciar una prestación inactiva, y ocultarla del todo en la ficha del
 // paciente sería peor para trazabilidad que mostrarla atenuada.
-export function PrestacionesEditor({ pacienteId, prestaciones, onChange, presupuestosPorPrestacion }: PrestacionesEditorProps) {
+export function PrestacionesEditor({ pacienteId, prestaciones: todas, onChange, presupuestosPorPrestacion, anio }: PrestacionesEditorProps) {
+  // Las ediciones operan sobre el catálogo completo (`todas`); la lista visible es la del año.
+  const prestaciones = todas.filter((prestacion) => prestacion.anio === anio);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -57,21 +62,21 @@ export function PrestacionesEditor({ pacienteId, prestaciones, onChange, presupu
 
     if (editingId) {
       onChange(
-        prestaciones.map((prestacion) =>
+        todas.map((prestacion) =>
           prestacion.id === editingId ? { ...prestacion, nombre: nombre.trim(), descripcion: descripcionValor } : prestacion,
         ),
       );
     } else {
       onChange([
-        ...prestaciones,
-        { id: crypto.randomUUID(), pacienteId, nombre: nombre.trim(), descripcion: descripcionValor, activa: true },
+        ...todas,
+        { id: crypto.randomUUID(), pacienteId, nombre: nombre.trim(), descripcion: descripcionValor, activa: true, anio },
       ]);
     }
     limpiarForm();
   }
 
   function aplicarBaja(id: string) {
-    onChange(prestaciones.map((prestacion) => (prestacion.id === id ? { ...prestacion, activa: false } : prestacion)));
+    onChange(todas.map((prestacion) => (prestacion.id === id ? { ...prestacion, activa: false } : prestacion)));
     if (editingId === id) limpiarForm();
   }
 
@@ -91,7 +96,7 @@ export function PrestacionesEditor({ pacienteId, prestaciones, onChange, presupu
   }
 
   function handleReactivar(prestacion: Prestacion) {
-    onChange(prestaciones.map((p) => (p.id === prestacion.id ? { ...p, activa: true } : p)));
+    onChange(todas.map((p) => (p.id === prestacion.id ? { ...p, activa: true } : p)));
   }
 
   const cantidadPresupuestosAQuitar = confirmandoQuitar ? (presupuestosPorPrestacion?.[confirmandoQuitar.id] ?? 0) : 0;

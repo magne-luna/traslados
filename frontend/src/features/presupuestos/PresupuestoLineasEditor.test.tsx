@@ -9,6 +9,7 @@ const kinesiologia: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Kinesiología',
   activa: true,
+  anio: 2026,
 };
 
 const fonoaudiologia: Prestacion = {
@@ -16,6 +17,7 @@ const fonoaudiologia: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Fonoaudiología',
   activa: true,
+  anio: 2026,
 };
 
 const prestaciones: Prestacion[] = [kinesiologia, fonoaudiologia];

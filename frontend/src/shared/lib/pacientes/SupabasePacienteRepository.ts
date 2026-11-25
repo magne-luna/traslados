@@ -1,6 +1,7 @@
 import { supabase } from '../supabaseClient';
+import { coberturaVigente, validarSolapeCoberturas } from './coberturas';
 import type { AccesorioMovilidad } from '../../types/vehiculo';
-import type { ActualizacionPaciente, Direccion, NuevoPaciente, Paciente, PacienteResumen } from '../../types/paciente';
+import type { ActualizacionPaciente, Cobertura, Direccion, NuevoPaciente, Paciente, PacienteResumen } from '../../types/paciente';
 import type { Prestacion } from '../../types/prestacion';
 import type { Coordenada } from '../../types/hojaDeRuta';
 import type { Pagina, RangoPagina } from '../../types/paginacion';
@@ -41,7 +42,7 @@ const SELECT_PACIENTE_COMPLETO = `
   personas_a_cargo ( id, nombre, apellido, dni, parentesco, telefono, telefono_alternativo ),
   direcciones ( id, calle, numero, tipo_lugar, localidad, descripcion ),
   accesorios_pacientes ( accesorios ( tipo ) ),
-  prestaciones ( id, paciente_id, nombre, descripcion, activa )
+  prestaciones ( id, paciente_id, nombre, descripcion, activa, anio )
 `;
 
 // select-liviano-selectores (2026-08-29): lo que pide `list()`, el padrón que puebla combos,
@@ -60,7 +61,7 @@ const SELECT_PACIENTE_RESUMEN = `
   cud ( numero_cud, emision, vencimiento ),
   direcciones ( id, calle, numero, tipo_lugar, localidad, descripcion ),
   accesorios_pacientes ( accesorios ( tipo ) ),
-  prestaciones ( id, paciente_id, nombre, descripcion, activa )
+  prestaciones ( id, paciente_id, nombre, descripcion, activa, anio )
 `;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,9 +69,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 interface CoberturaRowCruda {
+  id?: string;
   paciente_id: string;
   obra_social_id: string;
   num_afiliado: string | null;
+  fecha_desde?: string | null;
+  fecha_hasta?: string | null;
+}
+
+const SELECT_COBERTURA = 'id, paciente_id, obra_social_id, num_afiliado, fecha_desde, fecha_hasta';
+
+function hoyIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Cobertura de la que sale `numeroAfiliado` (datos-paciente-por-anio D3): la de la obra social
+ *  actual vigente hoy; si no hay, la más reciente de esa obra social (comportamiento anterior). */
+function elegirCoberturaAfiliado(rows: readonly CoberturaRowCruda[], obraSocialId: string | null): CoberturaRowCruda | null {
+  if (obraSocialId === null) return null;
+  const deEsaObraSocial = rows.filter((c) => c.obra_social_id === obraSocialId);
+  const hoy = hoyIso();
+  const vigente = deEsaObraSocial.find(
+    (c) => (c.fecha_desde ?? '') <= hoy && (c.fecha_hasta === null || c.fecha_hasta === undefined || hoy <= c.fecha_hasta),
+  );
+  const masReciente = [...deEsaObraSocial].sort((a, b) => ((a.fecha_desde ?? '') < (b.fecha_desde ?? '') ? 1 : -1))[0];
+  return vigente ?? masReciente ?? null;
 }
 
 function esCoberturaRowCruda(value: unknown): value is CoberturaRowCruda {
@@ -81,20 +104,17 @@ function esCoberturaRowCruda(value: unknown): value is CoberturaRowCruda {
 /** Segunda consulta de D3 para un único paciente (usada por `getById`): filtra por
  * `paciente_id`/`obra_social_id` y ordena por `fecha_desde` desc. Error, 0 filas o paciente sin
  * obra social asignada → `null` (degradación de D3, nunca lanza). */
-async function leerCoberturaParaPaciente(pacienteId: string, obraSocialId: string | null): Promise<unknown> {
-  if (obraSocialId === null) return null;
-
+async function leerCoberturasPaciente(pacienteId: string): Promise<CoberturaRowCruda[]> {
   const { data, error } = await supabase
     .schema('obra_social')
     .from('coberturas_paciente')
-    .select('num_afiliado')
+    .select(SELECT_COBERTURA)
     .eq('paciente_id', pacienteId)
-    .eq('obra_social_id', obraSocialId)
     .order('fecha_desde', { ascending: false });
 
-  if (error) return null;
+  if (error) return [];
   const rows: unknown = data;
-  return Array.isArray(rows) ? (rows[0] ?? null) : null;
+  return Array.isArray(rows) ? rows.filter(esCoberturaRowCruda) : [];
 }
 
 /** Versión en lote de la lectura de cobertura para `list()`/`listPage()`: UNA sola consulta
@@ -116,7 +136,7 @@ async function leerCoberturasBatch(
   let consulta = supabase
     .schema('obra_social')
     .from('coberturas_paciente')
-    .select('paciente_id, obra_social_id, num_afiliado')
+    .select(SELECT_COBERTURA)
     .order('fecha_desde', { ascending: false });
   if (limitarAIds) {
     consulta = consulta.in('paciente_id', limitarAIds);
@@ -150,8 +170,7 @@ async function ensamblarFilasConCobertura(rows: unknown[], limitarCoberturaAIds?
 
   return filas.map(({ row, base }) => {
     const candidatos = coberturas.get(base.id) ?? [];
-    const coberturaRow = candidatos.find((c) => c.obra_social_id === base.obraSocialId) ?? null;
-    return ensamblarPaciente(row, coberturaRow);
+    return ensamblarPaciente(row, elegirCoberturaAfiliado(candidatos, base.obraSocialId), candidatos);
   });
 }
 
@@ -166,7 +185,12 @@ async function listarPacientes(): Promise<PacienteResumen[]> {
   const rows: unknown = data;
   if (!Array.isArray(rows)) return [];
 
-  return rows.map((row) => ensamblarPacienteResumen(row));
+  // datos-paciente-por-anio (tasks.md 7.5): el presupuesto deriva la obra social de la cobertura
+  // vigente en su fecha — una consulta batch chica (5 columnas), nunca una por paciente.
+  const coberturas = await leerCoberturasBatch(
+    rows.filter(isRecord).map((row) => ({ id: typeof row.id === 'string' ? row.id : '', obraSocialId: null })),
+  );
+  return rows.map((row) => ensamblarPacienteResumen(row, isRecord(row) && typeof row.id === 'string' ? (coberturas.get(row.id) ?? []) : []));
 }
 
 // El camino caro de antes, ahora acotado a su único consumidor real (ver PacienteRepository.ts).
@@ -236,8 +260,8 @@ async function getPacienteById(id: string): Promise<Paciente | null> {
   if (data === null || data === undefined) return null;
 
   const base = parsePacienteRow(data);
-  const coberturaRow = await leerCoberturaParaPaciente(base.id, base.obraSocialId);
-  return ensamblarPaciente(data, coberturaRow);
+  const coberturas = await leerCoberturasPaciente(base.id);
+  return ensamblarPaciente(data, elegirCoberturaAfiliado(coberturas, base.obraSocialId), coberturas);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -297,6 +321,8 @@ function extraerEntreComillas(mensaje: string): string {
 /** Traduce un error de PostgREST/Postgres a un `Error` con mensaje en castellano listo para la UI
  * (D7). Nunca propaga `error.message` crudo, salvo la extracción puntual de `extraerEntreComillas`
  * sobre los códigos `45001`/`45002` (mensajes propios de la migración, ya en castellano). */
+const MSG_COBERTURAS_SUPERPUESTAS = 'Las coberturas del paciente no pueden superponerse en el tiempo.';
+
 function mapearErrorPaciente(error: FakeErrorLike, contexto: ContextoError): Error {
   const codigo = error.code;
 
@@ -312,6 +338,9 @@ function mapearErrorPaciente(error: FakeErrorLike, contexto: ContextoError): Err
   }
   if (codigo === '45002') {
     return new Error(MSG_PAYLOAD_INVALIDO);
+  }
+  if (codigo === '45601') {
+    return new Error(MSG_COBERTURAS_SUPERPUESTAS);
   }
   if (codigo === 'PGRST202') {
     return new Error(MSG_ALTA_NO_HABILITADA);
@@ -371,6 +400,16 @@ async function crearPaciente(data: NuevoPaciente): Promise<Paciente> {
 
   if (typeof nuevoId !== 'string') {
     throw new Error(MSG_ERROR_GENERICO_GUARDADO);
+  }
+
+  // datos-paciente-por-anio (D3): la RPC solo crea la cobertura si viene nº de afiliado. Sin él,
+  // el paciente igual necesita una cobertura vigente para que el presupuesto derive su obra social.
+  if (data.obraSocialId !== null && data.numeroAfiliado.valor === '') {
+    const { error: errorCobertura } = await supabase
+      .schema('obra_social')
+      .from('coberturas_paciente')
+      .insert(toCoberturaRow(nuevoId, { obraSocialId: data.obraSocialId, numeroAfiliado: '', fechaDesde: hoyIso() }));
+    if (errorCobertura) throw mapearErrorPaciente(errorCobertura, { operacion: 'guardar-cobertura-alta' });
   }
 
   // Simétrico con `update()` (D5): lo devuelto siempre es lo que quedó realmente en la base.
@@ -512,6 +551,91 @@ async function aplicarDiffPrestaciones(pacienteId: string, existentes: Prestacio
   if (error) throw mapearErrorPaciente(error, { operacion: 'actualizar' });
 }
 
+function toCoberturaRow(pacienteId: string, c: Omit<Cobertura, 'id'>): Record<string, unknown> {
+  return {
+    paciente_id: pacienteId,
+    obra_social_id: c.obraSocialId,
+    num_afiliado: c.numeroAfiliado.trim() === '' ? null : c.numeroAfiliado.trim(),
+    // `formato_afiliado` es NOT NULL sin default; desde RF-106 el formato real vive en la obra social.
+    formato_afiliado: DEFAULT_FORMATO_AFILIADO,
+    fecha_desde: c.fechaDesde,
+    fecha_hasta: c.fechaHasta ?? null,
+  };
+}
+
+function mismaCobertura(a: Cobertura, b: Cobertura): boolean {
+  return (
+    a.obraSocialId === b.obraSocialId &&
+    a.numeroAfiliado === b.numeroAfiliado &&
+    a.fechaDesde === b.fechaDesde &&
+    (a.fechaHasta ?? null) === (b.fechaHasta ?? null)
+  );
+}
+
+/** Coberturas por período (datos-paciente-por-anio D3): diff contra lo leído, nunca DELETE. Primero
+ *  las ediciones (cerrar una vigente) y después las altas, para no chocar con el trigger de
+ *  no-solape. Al final recalcula `paciente.obra_social_id` = obra social de la vigente hoy. */
+async function aplicarDiffCoberturas(pacienteId: string, existente: Paciente, entrantes: Cobertura[]): Promise<void> {
+  const error = validarSolapeCoberturas(entrantes);
+  if (error !== null) throw new Error(error);
+
+  const previas = new Map((existente.coberturas ?? []).map((c) => [c.id, c]));
+  const editadas = entrantes.filter((c) => {
+    const previa = previas.get(c.id);
+    return previa !== undefined && !mismaCobertura(previa, c);
+  });
+  const nuevas = entrantes.filter((c) => !previas.has(c.id));
+
+  for (const c of editadas) {
+    const { error: e } = await supabase
+      .schema('obra_social')
+      .from('coberturas_paciente')
+      .upsert({ id: c.id, ...toCoberturaRow(pacienteId, c) });
+    if (e) throw mapearErrorPaciente(e, { operacion: 'guardar-cobertura-edicion' });
+  }
+  for (const c of nuevas) {
+    const { id: _idTemporal, ...sinId } = c;
+    const { error: e } = await supabase.schema('obra_social').from('coberturas_paciente').insert(toCoberturaRow(pacienteId, sinId));
+    if (e) throw mapearErrorPaciente(e, { operacion: 'guardar-cobertura-edicion' });
+  }
+
+  const vigente = coberturaVigente(entrantes, hoyIso());
+  if (vigente && vigente.obraSocialId !== existente.obraSocialId) {
+    const { error: e } = await supabase
+      .schema('pacientes')
+      .from('paciente')
+      .update({ obra_social_id: vigente.obraSocialId })
+      .eq('id', pacienteId);
+    if (e) throw mapearErrorPaciente(e, { operacion: 'actualizar' });
+  }
+}
+
+/** Camino anterior (solo `numeroAfiliado`): actualiza el afiliado de la cobertura vigente de la
+ *  obra social actual en vez de agregar otra fila (con el trigger de no-solape, una fila nueva
+ *  abierta chocaría). Sin cobertura de esa obra social, abre una desde hoy. Vaciar el campo no
+ *  borra nada. */
+async function actualizarAfiliadoVigente(pacienteId: string, existente: Paciente, data: ActualizacionPaciente): Promise<void> {
+  const obraSocialEfectivo = data.obraSocialId !== undefined ? data.obraSocialId : existente.obraSocialId;
+  if (
+    data.numeroAfiliado === undefined ||
+    data.numeroAfiliado.valor === existente.numeroAfiliado.valor ||
+    data.numeroAfiliado.valor === '' ||
+    obraSocialEfectivo === null
+  ) {
+    return;
+  }
+
+  const coberturas = existente.coberturas ?? [];
+  const hoy = hoyIso();
+  const vigente = coberturaVigente(coberturas.filter((c) => c.obraSocialId === obraSocialEfectivo), hoy);
+  const fila = vigente
+    ? { id: vigente.id, ...toCoberturaRow(pacienteId, { ...vigente, numeroAfiliado: data.numeroAfiliado.valor }) }
+    : toCoberturaRow(pacienteId, { obraSocialId: obraSocialEfectivo, numeroAfiliado: data.numeroAfiliado.valor, fechaDesde: hoy });
+
+  const { error } = await supabase.schema('obra_social').from('coberturas_paciente').upsert(fila);
+  if (error) throw mapearErrorPaciente(error, { operacion: 'guardar-cobertura-edicion' });
+}
+
 async function actualizarPaciente(id: string, data: ActualizacionPaciente): Promise<Paciente> {
   const existente = await getPacienteById(id);
   if (!existente) {
@@ -602,31 +726,10 @@ async function actualizarPaciente(id: string, data: ActualizacionPaciente): Prom
     await aplicarDiffPrestaciones(id, existente.prestaciones ?? [], data.prestaciones);
   }
 
-  // Cobertura (D3): se escribe si `numeroAfiliado.valor` cambió respecto de lo leído. Sigue
-  // requiriendo que haya una obra social a la cual asociarla (la del payload si se está cambiando,
-  // si no la ya leída), y que `valor` no quede vacío: vaciar el campo no borra la cobertura
-  // histórica — no hay tarea que lo exija y hacerlo adivinando iría contra la convención del change
-  // de no resolver discrepancias sin confirmar. `formato_afiliado` viaja como el default fijo: la
-  // columna es `NOT NULL` sin default propio, pero desde RF-106 el formato real vive en
-  // `ObraSocial.formatoAfiliado`, no acá — esta columna queda sin uso (no se dropea).
-  const obraSocialEfectivo = data.obraSocialId !== undefined ? data.obraSocialId : existente.obraSocialId;
-  if (
-    data.numeroAfiliado !== undefined &&
-    data.numeroAfiliado.valor !== existente.numeroAfiliado.valor &&
-    data.numeroAfiliado.valor !== '' &&
-    obraSocialEfectivo !== null
-  ) {
-    const { error } = await supabase
-      .schema('obra_social')
-      .from('coberturas_paciente')
-      .upsert({
-        paciente_id: id,
-        obra_social_id: obraSocialEfectivo,
-        num_afiliado: data.numeroAfiliado.valor,
-        formato_afiliado: DEFAULT_FORMATO_AFILIADO,
-        fecha_desde: new Date().toISOString().slice(0, 10),
-      });
-    if (error) throw mapearErrorPaciente(error, { operacion: 'guardar-cobertura-edicion' });
+  if (data.coberturas !== undefined) {
+    await aplicarDiffCoberturas(id, existente, data.coberturas);
+  } else {
+    await actualizarAfiliadoVigente(id, existente, data);
   }
 
   const actualizado = await getPacienteById(id);

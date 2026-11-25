@@ -296,6 +296,7 @@ export function PacienteDetail({
                 pacienteId={paciente.id}
                 direcciones={paciente.direcciones}
                 repository={recorridoHabitualRepository}
+                anio={new Date().getFullYear()}
               />
             </Section>
           )}
@@ -315,6 +316,7 @@ export function PacienteDetail({
               pacienteId={paciente.id}
               prestaciones={paciente.prestaciones ?? []}
               onChange={handlePrestacionesChange}
+              anio={new Date().getFullYear()}
             />
           </Section>
 

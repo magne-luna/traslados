@@ -17,6 +17,7 @@ function buildNuevoRecorridoHabitual(overrides: Partial<NuevoRecorridoHabitual> 
     direccionFinalId: 'd-2',
     diaSemana: 'lunes',
     hora: '08:30',
+    anio: 2026,
     ...overrides,
   };
 }

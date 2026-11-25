@@ -5,15 +5,7 @@
 // reales). `SupabasePacienteRepository.ts` (sección 3 del change) es la única capa de I/O; acá solo
 // se traduce.
 
-import type {
-  Cud,
-  Direccion,
-  NuevoPaciente,
-  Paciente,
-  Parentesco,
-  PersonaACargo,
-  TipoDireccion,
-} from '../../types/paciente';
+import type { Cobertura, Cud, Direccion, NuevoPaciente, Paciente, Parentesco, PersonaACargo, TipoDireccion } from '../../types/paciente';
 import type { AccesorioMovilidad } from '../../types/vehiculo';
 import type { Prestacion } from '../../types/prestacion';
 import type { PacienteResumen } from '../../types/paciente';
@@ -353,7 +345,30 @@ export function parseCoberturaRow(row: unknown): { valor: string } {
  * consulta a otro schema) en un `Paciente` completo. Filas hijas malformadas se descartan en
  * silencio (tarea 2.10) sin romper el paciente. `coberturaRow === null` degrada `numeroAfiliado`
  * a `{ valor: '' }` (discrepancia #1 de D9, vigente). */
-export function ensamblarPaciente(row: unknown, coberturaRow: unknown): Paciente {
+/** `obra_social.coberturas_paciente` → `Cobertura[]` ordenadas por fecha desde (datos-paciente-por-anio
+ *  D3). Filas sin id, obra social o fecha desde se descartan en silencio. */
+export function parseCoberturasRows(rows: unknown): Cobertura[] {
+  if (!Array.isArray(rows)) return [];
+  const coberturas: Cobertura[] = [];
+  for (const row of rows) {
+    if (!isRecord(row)) continue;
+    const id = readNullableString(row, 'id');
+    const obraSocialId = readNullableString(row, 'obra_social_id');
+    const fechaDesde = readNullableString(row, 'fecha_desde');
+    if (!id || !obraSocialId || !fechaDesde) continue;
+    const fechaHasta = readNullableString(row, 'fecha_hasta');
+    coberturas.push({
+      id,
+      obraSocialId,
+      numeroAfiliado: readNullableString(row, 'num_afiliado') ?? '',
+      fechaDesde,
+      ...(fechaHasta ? { fechaHasta } : {}),
+    });
+  }
+  return coberturas.sort((a, b) => (a.fechaDesde < b.fechaDesde ? -1 : a.fechaDesde > b.fechaDesde ? 1 : 0));
+}
+
+export function ensamblarPaciente(row: unknown, coberturaRow: unknown, coberturasRows: unknown = []): Paciente {
   const base = parsePacienteRow(row);
   const record = isRecord(row) ? row : {};
   const clinicos = parseClinicosRow(record.clinicos);
@@ -401,6 +416,7 @@ export function ensamblarPaciente(row: unknown, coberturaRow: unknown): Paciente
     amparoJudicial: base.amparoJudicial,
     amparoJudicialAclaracion: undefined,
     prestaciones,
+    coberturas: parseCoberturasRows(coberturasRows),
     activo: leerActivo(record),
   };
 }
@@ -480,7 +496,7 @@ export function toCrearPacientePayload(
 //
 // Misma robustez que `ensamblarPaciente`: filas malformadas de un embed se descartan en silencio,
 // y la ausencia del embed nunca deja un array en `undefined`.
-export function ensamblarPacienteResumen(row: unknown): PacienteResumen {
+export function ensamblarPacienteResumen(row: unknown, coberturasRows: unknown = []): PacienteResumen {
   const record = isRecord(row) ? row : {};
 
   const direccionesRaw = Array.isArray(record.direcciones) ? record.direcciones : [];
@@ -495,6 +511,7 @@ export function ensamblarPacienteResumen(row: unknown): PacienteResumen {
     direcciones: direccionesRaw.map((d) => parseDireccionRow(d)).filter((d): d is Direccion => d !== null),
     accesorioMovilidad: parseAccesorios(record.accesorios_pacientes),
     prestaciones: prestacionesRaw.map((p) => parsePrestacionRow(p)).filter((p): p is Prestacion => p !== null),
+    coberturas: parseCoberturasRows(coberturasRows),
     activo: leerActivo(record),
   };
 }

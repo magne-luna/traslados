@@ -77,7 +77,7 @@ describe('PresupuestoResumen — prestación asociada (D9)', () => {
   it('con prestacionId presente: muestra el chip "Presupuesto por prestación: <nombre real>"', () => {
     const martinaConPrestaciones: Paciente = {
       ...martina,
-      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true }],
+      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true, anio: 2026 }],
     };
     const presupuestoConPrestacion: Presupuesto = { ...presupuestoMartina, prestacionId: 'prestacion-kine' };
 
@@ -96,7 +96,7 @@ describe('PresupuestoResumen — prestación asociada (D9)', () => {
   it('con prestacionId presente: muestra el nombre de la prestación buscado en el catálogo del paciente', () => {
     const martinaConPrestaciones: Paciente = {
       ...martina,
-      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true }],
+      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true, anio: 2026 }],
     };
     const presupuestoConPrestacion: Presupuesto = { ...presupuestoMartina, prestacionId: 'prestacion-kine' };
 
@@ -116,7 +116,7 @@ describe('PresupuestoResumen — prestación asociada (D9)', () => {
   it('con prestacionId apuntando a una prestación ya inactiva (borrado lógico, D1): sigue mostrando su nombre, no "desconocida"', () => {
     const martinaConPrestacionInactiva: Paciente = {
       ...martina,
-      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: false }],
+      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: false, anio: 2026 }],
     };
     const presupuestoConPrestacion: Presupuesto = { ...presupuestoMartina, prestacionId: 'prestacion-kine' };
 
@@ -187,8 +187,8 @@ describe('PresupuestoResumen — líneas de modalidad general (reapertura #13)',
   const martinaConPrestaciones: Paciente = {
     ...martina,
     prestaciones: [
-      { id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true },
-      { id: 'prestacion-fono', pacienteId: martina.id, nombre: 'Fonoaudiología', activa: true },
+      { id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true, anio: 2026 },
+      { id: 'prestacion-fono', pacienteId: martina.id, nombre: 'Fonoaudiología', activa: true, anio: 2026 },
     ],
   };
 

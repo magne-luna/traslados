@@ -34,7 +34,7 @@ function wrapperCon(opciones: MockAuthRepositoryOptions) {
 describe('RecorridosHabitualesEditor', () => {
   it('muestra "Cargando…" mientras resuelve list()', () => {
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: () => new Promise(() => {}) })}
@@ -46,7 +46,7 @@ describe('RecorridosHabitualesEditor', () => {
 
   it('paciente sin recorridos -> estado vacío, sin lanzar', async () => {
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [] })}
@@ -58,7 +58,7 @@ describe('RecorridosHabitualesEditor', () => {
 
   it('sin al menos 2 direcciones cargadas, el form de alta queda bloqueado con una explicación', async () => {
     render(
-      <RecorridosHabitualesEditor pacienteId="p-1" direcciones={[direccionDomicilio]} repository={fakeRepository()} />,
+      <RecorridosHabitualesEditor anio={2026} pacienteId="p-1" direcciones={[direccionDomicilio]} repository={fakeRepository()} />,
     );
 
     expect(await screen.findByText(/necesita al menos 2 direcciones/i)).toBeInTheDocument();
@@ -73,9 +73,10 @@ describe('RecorridosHabitualesEditor', () => {
       direccionFinalId: 'd-2',
       diaSemana: 'lunes',
       hora: '08:30',
+      anio: 2026,
     };
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [recorrido] })}
@@ -88,7 +89,7 @@ describe('RecorridosHabitualesEditor', () => {
 
   it('un error de list() se muestra traducido, sin romper la pantalla', async () => {
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => { throw new Error('No se pudieron cargar los destinos habituales.'); } })}
@@ -104,7 +105,7 @@ describe('RecorridosHabitualesEditor', () => {
       id: 'nuevo-id',
     }));
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [], create })}
@@ -126,6 +127,7 @@ describe('RecorridosHabitualesEditor', () => {
       direccionFinalId: 'd-2',
       diaSemana: 'martes',
       hora: '09:15',
+      anio: 2026,
     });
     expect(await screen.findByText(/Martes, 09:15/)).toBeInTheDocument();
   });
@@ -136,7 +138,7 @@ describe('RecorridosHabitualesEditor', () => {
       id: `id-${data.diaSemana}`,
     }));
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [], create })}
@@ -163,7 +165,7 @@ describe('RecorridosHabitualesEditor', () => {
   it('sin ningún día marcado no llama al repository', async () => {
     const create = vi.fn(fakeRepository().create);
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [], create })}
@@ -185,7 +187,7 @@ describe('RecorridosHabitualesEditor', () => {
       return { ...data, id: `id-${data.diaSemana}` };
     });
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [], create })}
@@ -208,7 +210,7 @@ describe('RecorridosHabitualesEditor', () => {
   it('un create() sin dirección/hora elegida no llama al repository (validación mínima)', async () => {
     const create = vi.fn(fakeRepository().create);
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [], create })}
@@ -223,7 +225,7 @@ describe('RecorridosHabitualesEditor', () => {
 
   it('un error de create() (23503, FK) se muestra traducido, sin agregar el destino a la lista', async () => {
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({
@@ -256,10 +258,11 @@ describe('RecorridosHabitualesEditor', () => {
       direccionFinalId: 'd-2',
       diaSemana: 'lunes',
       hora: '08:30',
+      anio: 2026,
     };
     const remove = vi.fn(async () => undefined);
     render(
-      <RecorridosHabitualesEditor
+      <RecorridosHabitualesEditor anio={2026}
         pacienteId="p-1"
         direcciones={[direccionDomicilio, direccionEscuela]}
         repository={fakeRepository({ list: async () => [recorrido], remove })}
@@ -281,9 +284,10 @@ describe('RecorridosHabitualesEditor', () => {
         direccionFinalId: 'd-2',
         diaSemana: 'lunes',
         hora: '08:30',
+        anio: 2026,
       };
       render(
-        <RecorridosHabitualesEditor
+        <RecorridosHabitualesEditor anio={2026}
           pacienteId="p-1"
           direcciones={[direccionDomicilio, direccionEscuela]}
           repository={fakeRepository({ list: async () => [recorrido] })}
@@ -302,7 +306,7 @@ describe('RecorridosHabitualesEditor', () => {
 
     it('con permiso de escritura en hojas_de_ruta, el form queda habilitado aunque pacientes sea solo lectura', async () => {
       render(
-        <RecorridosHabitualesEditor
+        <RecorridosHabitualesEditor anio={2026}
           pacienteId="p-1"
           direcciones={[direccionDomicilio, direccionEscuela]}
           repository={fakeRepository({ list: async () => [] })}
@@ -320,3 +324,38 @@ describe('RecorridosHabitualesEditor', () => {
     });
   });
 });
+
+// datos-paciente-por-anio, tasks.md 6.4 (spec "Destinos habituales por año").
+describe('RecorridosHabitualesEditor — por año', () => {
+  const escuelaA: RecorridoHabitual = { id: 'r-26', pacienteId: 'p-1', direccionInicialId: 'd-1', direccionFinalId: 'd-2', diaSemana: 'lunes', hora: '08:00', anio: 2026 };
+  const escuelaB: RecorridoHabitual = { id: 'r-27', pacienteId: 'p-1', direccionInicialId: 'd-1', direccionFinalId: 'd-2', diaSemana: 'lunes', hora: '07:30', anio: 2027 };
+
+  it('cambio de escuela: cada año muestra solo sus destinos', async () => {
+    const repository = fakeRepository({ list: async () => [escuelaA, escuelaB] });
+    const { unmount } = render(
+      <RecorridosHabitualesEditor anio={2026} pacienteId="p-1" direcciones={[direccionDomicilio, direccionEscuela]} repository={repository} />,
+    );
+    expect(await screen.findByText(/08:00/)).toBeInTheDocument();
+    expect(screen.queryByText(/07:30/)).not.toBeInTheDocument();
+    unmount();
+
+    render(<RecorridosHabitualesEditor anio={2027} pacienteId="p-1" direcciones={[direccionDomicilio, direccionEscuela]} repository={repository} />);
+    expect(await screen.findByText(/07:30/)).toBeInTheDocument();
+    expect(screen.queryByText(/08:00/)).not.toBeInTheDocument();
+  });
+
+  it('avisa los destinos de todos los años a la ficha', async () => {
+    const onRecorridosChange = vi.fn();
+    render(
+      <RecorridosHabitualesEditor
+        anio={2026}
+        pacienteId="p-1"
+        direcciones={[direccionDomicilio, direccionEscuela]}
+        repository={fakeRepository({ list: async () => [escuelaA, escuelaB] })}
+        onRecorridosChange={onRecorridosChange}
+      />,
+    );
+    await waitFor(() => expect(onRecorridosChange).toHaveBeenCalledWith([escuelaA, escuelaB]));
+  });
+});
+

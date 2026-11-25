@@ -57,6 +57,8 @@ export function parseRecorridoHabitualRow(row: unknown): RecorridoHabitual {
     direccionFinalId: readString(record, 'id_dir_final'),
     diaSemana: parseDiaSemana(record.dia_semana),
     hora: parseHora(record.hora),
+    // Sin la columna (backend anterior a datos-paciente-por-anio) → año en curso, igual que el DEFAULT.
+    anio: typeof record.anio === 'number' && Number.isInteger(record.anio) ? record.anio : new Date().getFullYear(),
   };
 }
 
@@ -69,5 +71,6 @@ export function toCrearRecorridoHabitualPayload(data: NuevoRecorridoHabitual): R
     id_dir_final: data.direccionFinalId,
     dia_semana: data.diaSemana,
     hora: data.hora,
+    anio: data.anio,
   };
 }

@@ -18,6 +18,7 @@ describe('parsePrestacionRow', () => {
       nombre: 'Kinesiología',
       descripcion: 'Sesión semanal',
       activa: true,
+      anio: new Date().getFullYear(),
     });
   });
 
@@ -30,6 +31,7 @@ describe('parsePrestacionRow', () => {
       nombre: 'Fonoaudiología',
       descripcion: undefined,
       activa: false,
+      anio: new Date().getFullYear(),
     });
   });
 
@@ -56,6 +58,7 @@ describe('toPrestacionRow / toPrestacionRows', () => {
     nombre: 'Kinesiología',
     descripcion: 'Sesión semanal',
     activa: true,
+    anio: 2026,
   };
 
   it('mapea una Prestacion del dominio a la fila de escritura, con descripción trimeada', () => {
@@ -67,6 +70,7 @@ describe('toPrestacionRow / toPrestacionRows', () => {
       nombre: 'Kinesiología',
       descripcion: 'Sesión semanal',
       activa: true,
+      anio: 2026,
     });
   });
 
@@ -85,7 +89,7 @@ describe('toPrestacionRow / toPrestacionRows', () => {
   });
 
   it('toPrestacionRows mapea varias prestaciones en orden', () => {
-    const fonoaudiologia: Prestacion = { id: 'prest-2', pacienteId: 'pac-1', nombre: 'Fonoaudiología', activa: true };
+    const fonoaudiologia: Prestacion = { id: 'prest-2', pacienteId: 'pac-1', nombre: 'Fonoaudiología', activa: true, anio: 2026 };
 
     const rows = toPrestacionRows([kinesiologia, fonoaudiologia]);
 
@@ -101,14 +105,31 @@ describe('toPrestacionRow / toPrestacionRows', () => {
 
 describe('toNuevaPrestacionRow', () => {
   it('mapea el payload de alta sin id, con activa tal como venga (siempre true en un alta real)', () => {
-    const nueva: NuevaPrestacion = { pacienteId: 'pac-1', nombre: 'Kinesiología', activa: true };
+    const nueva: NuevaPrestacion = { pacienteId: 'pac-1', nombre: 'Kinesiología', activa: true, anio: 2026 };
 
     expect(toNuevaPrestacionRow(nueva)).toEqual({
       paciente_id: 'pac-1',
       nombre: 'Kinesiología',
       descripcion: null,
       activa: true,
+      anio: 2026,
     });
     expect('id' in toNuevaPrestacionRow(nueva)).toBe(false);
+  });
+});
+
+// datos-paciente-por-anio, tasks.md 4.1.
+describe('prestacionMapping — año', () => {
+  it('lee anio de la fila', () => {
+    expect(parsePrestacionRow({ id: 'p1', paciente_id: 'pac', nombre: 'Hidroterapia', activa: true, anio: 2027 })?.anio).toBe(2027);
+  });
+
+  it('fila sin anio (backend viejo) → año en curso', () => {
+    expect(parsePrestacionRow({ id: 'p1', paciente_id: 'pac', nombre: 'Hidroterapia', activa: true })?.anio).toBe(new Date().getFullYear());
+  });
+
+  it('escribe anio en el upsert y en el alta', () => {
+    expect(toPrestacionRow({ id: 'p1', pacienteId: 'pac', nombre: 'TO', activa: true, anio: 2027 }).anio).toBe(2027);
+    expect(toNuevaPrestacionRow({ pacienteId: 'pac', nombre: 'TO', activa: true, anio: 2027 }).anio).toBe(2027);
   });
 });

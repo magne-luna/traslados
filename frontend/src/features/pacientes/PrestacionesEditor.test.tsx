@@ -15,17 +15,18 @@ const kinesiologia: Prestacion = {
   nombre: 'Kinesiología',
   descripcion: 'Sesión semanal',
   activa: true,
+  anio: 2026,
 };
 
 describe('PrestacionesEditor', () => {
   it('sin prestaciones, muestra un estado vacío explícito', () => {
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[]} onChange={vi.fn()} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[]} onChange={vi.fn()} />);
 
     expect(screen.getByText(/no hay prestaciones/i)).toBeInTheDocument();
   });
 
   it('lista cada prestación activa ya cargada, con nombre y descripción', () => {
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
 
     expect(screen.getByText('Kinesiología')).toBeInTheDocument();
     expect(screen.getByText(/sesión semanal/i)).toBeInTheDocument();
@@ -35,7 +36,7 @@ describe('PrestacionesEditor', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
 
     await user.type(screen.getByLabelText(/nombre de la prestación/i), 'Fonoaudiología');
     await user.click(screen.getByRole('button', { name: /agregar prestación/i }));
@@ -44,14 +45,14 @@ describe('PrestacionesEditor', () => {
     const nuevaLista = onChange.mock.calls[0]?.[0] as Prestacion[];
     expect(nuevaLista).toHaveLength(2);
     expect(nuevaLista[0]).toEqual(kinesiologia);
-    expect(nuevaLista[1]).toMatchObject({ pacienteId: 'pac-1', nombre: 'Fonoaudiología', activa: true });
+    expect(nuevaLista[1]).toMatchObject({ pacienteId: 'pac-1', nombre: 'Fonoaudiología', activa: true, anio: 2026 });
   });
 
   it('sin nombre, el submit no llama a onChange', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[]} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: /agregar prestación/i }));
 
     expect(onChange).not.toHaveBeenCalled();
@@ -61,7 +62,7 @@ describe('PrestacionesEditor', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: /editar kinesiología/i }));
 
     expect(screen.getByLabelText(/nombre de la prestación/i)).toHaveValue('Kinesiología');
@@ -78,7 +79,7 @@ describe('PrestacionesEditor', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: /editar kinesiología/i }));
     expect(screen.getByText(/editar prestación/i)).toBeInTheDocument();
 
@@ -92,7 +93,7 @@ describe('PrestacionesEditor', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: /quitar kinesiología/i }));
 
     expect(onChange).toHaveBeenCalledWith([{ ...kinesiologia, activa: false }]);
@@ -103,7 +104,7 @@ describe('PrestacionesEditor', () => {
     const onChange = vi.fn();
 
     render(
-      <PrestacionesEditor
+      <PrestacionesEditor anio={2026}
         pacienteId="pac-1"
         prestaciones={[kinesiologia]}
         onChange={onChange}
@@ -124,7 +125,7 @@ describe('PrestacionesEditor', () => {
     const onChange = vi.fn();
 
     render(
-      <PrestacionesEditor
+      <PrestacionesEditor anio={2026}
         pacienteId="pac-1"
         prestaciones={[kinesiologia]}
         onChange={onChange}
@@ -144,7 +145,7 @@ describe('PrestacionesEditor', () => {
     const onChange = vi.fn();
 
     render(
-      <PrestacionesEditor
+      <PrestacionesEditor anio={2026}
         pacienteId="pac-1"
         prestaciones={[kinesiologia]}
         onChange={onChange}
@@ -164,7 +165,7 @@ describe('PrestacionesEditor', () => {
     const onChange = vi.fn();
     const inactiva: Prestacion = { ...kinesiologia, activa: false };
 
-    render(<PrestacionesEditor pacienteId="pac-1" prestaciones={[inactiva]} onChange={onChange} />);
+    render(<PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[inactiva]} onChange={onChange} />);
 
     expect(screen.queryByRole('button', { name: /editar kinesiología/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /quitar kinesiología/i })).not.toBeInTheDocument();
@@ -176,7 +177,7 @@ describe('PrestacionesEditor', () => {
 
   describe('gateo de escritura', () => {
     it('sin permiso de escritura: "+ Agregar prestación", "Editar"/"Quitar" y los campos quedan inertes', async () => {
-      renderConPermiso(false, <PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
+      renderConPermiso(false, <PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
 
       expect(screen.getByRole('button', { name: /agregar prestación/i })).toBeDisabled();
       expect(screen.getByRole('button', { name: /editar kinesiología/i })).toBeDisabled();
@@ -187,11 +188,50 @@ describe('PrestacionesEditor', () => {
     });
 
     it('con permiso de escritura: los controles están activables', () => {
-      renderConPermiso(true, <PrestacionesEditor pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
+      renderConPermiso(true, <PrestacionesEditor anio={2026} pacienteId="pac-1" prestaciones={[kinesiologia]} onChange={vi.fn()} />);
 
       expect(screen.getByRole('button', { name: /agregar prestación/i })).toBeEnabled();
       expect(screen.getByRole('button', { name: /editar kinesiología/i })).toBeEnabled();
       expect(screen.getByRole('button', { name: /quitar kinesiología/i })).toBeEnabled();
     });
+  });
+});
+
+// datos-paciente-por-anio, tasks.md 6.3 (spec "Prestaciones por año").
+describe('PrestacionesEditor — por año', () => {
+  const to2026: Prestacion = { id: 'to-26', pacienteId: 'pac', nombre: 'Terapia ocupacional', activa: true, anio: 2026 };
+  const to2027: Prestacion = { id: 'to-27', pacienteId: 'pac', nombre: 'Terapia ocupacional', activa: true, anio: 2027 };
+  const hidro2027: Prestacion = { id: 'hidro', pacienteId: 'pac', nombre: 'Hidroterapia', activa: true, anio: 2027 };
+
+  it('solo lista las prestaciones del año elegido', () => {
+    render(<PrestacionesEditor anio={2026} pacienteId="pac" prestaciones={[to2026, hidro2027]} onChange={vi.fn()} />);
+    expect(screen.getByText('Terapia ocupacional')).toBeInTheDocument();
+    expect(screen.queryByText('Hidroterapia')).not.toBeInTheDocument();
+  });
+
+  it('dar de alta en 2027 crea la prestación con anio 2027 y conserva las de otros años', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PrestacionesEditor anio={2027} pacienteId="pac" prestaciones={[to2026]} onChange={onChange} />);
+
+    await user.type(screen.getByLabelText(/nombre/i), 'Hidroterapia');
+    await user.click(screen.getByRole('button', { name: /agregar/i }));
+
+    const enviado = onChange.mock.calls[0]?.[0] as Prestacion[];
+    expect(enviado).toHaveLength(2);
+    expect(enviado[0]).toBe(to2026);
+    expect(enviado[1]).toMatchObject({ nombre: 'Hidroterapia', anio: 2027 });
+  });
+
+  it('desactivar la de 2026 no toca la de 2027', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PrestacionesEditor anio={2026} pacienteId="pac" prestaciones={[to2026, to2027]} onChange={onChange} />);
+
+    await user.click(screen.getByRole('button', { name: /quitar/i }));
+
+    const enviado = onChange.mock.calls[0]?.[0] as Prestacion[];
+    expect(enviado.find((p) => p.id === 'to-26')?.activa).toBe(false);
+    expect(enviado.find((p) => p.id === 'to-27')?.activa).toBe(true);
   });
 });

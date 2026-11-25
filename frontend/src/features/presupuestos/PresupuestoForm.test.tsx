@@ -74,6 +74,7 @@ const kinesiologia: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Kinesiología',
   activa: true,
+  anio: 2026,
 };
 
 const fonoaudiologiaInactiva: Prestacion = {
@@ -81,6 +82,7 @@ const fonoaudiologiaInactiva: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Fonoaudiología',
   activa: false,
+  anio: 2026,
 };
 
 // obraSocialId 'osecac' (modalidad "general") — usada por los tests de la rama general.
@@ -804,6 +806,7 @@ describe('PresupuestoForm — traer destinos habituales del paciente (tasks.md 8
           direccionFinalId: 'dir-escuela',
           diaSemana: 'lunes',
           hora: '08:00',
+          anio: 2026,
         },
       ] satisfies RecorridoHabitual[]),
     };

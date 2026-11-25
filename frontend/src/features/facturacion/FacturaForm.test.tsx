@@ -64,8 +64,8 @@ const pacienteGeneral: Paciente = { ...martina, id: 'paciente-general', obraSoci
 // WU2 (decisión usuaria 2026-08-16, opción a): el bloque "Prestaciones:" del preview se arma con
 // los nombres de las LÍNEAS del presupuesto de la autorización elegida (REAPERTURA #13) resueltas
 // contra el catálogo del paciente — fixtures compartidas por los tests de descripción.
-const prestacionKinesiologia = { id: 'prest-kine', pacienteId: 'paciente-general', nombre: 'Kinesiología', activa: true };
-const prestacionFonoaudiologia = { id: 'prest-fono', pacienteId: 'paciente-general', nombre: 'Fonoaudiología', activa: true };
+const prestacionKinesiologia = { id: 'prest-kine', pacienteId: 'paciente-general', nombre: 'Kinesiología', activa: true, anio: 2026 };
+const prestacionFonoaudiologia = { id: 'prest-fono', pacienteId: 'paciente-general', nombre: 'Fonoaudiología', activa: true, anio: 2026 };
 const lineaKinesiologia = { id: 'linea-1', prestacionId: 'prest-kine', monto: 9000, orden: 1 };
 const lineaFonoaudiologia = { id: 'linea-2', prestacionId: 'prest-fono', monto: 4500, orden: 2 };
 
@@ -332,7 +332,7 @@ describe('FacturaForm', () => {
   it('muestra la vista previa en vivo de la descripción con la prestación derivada, sin campo Prestación', async () => {
     const pacienteConPrestaciones: Paciente = {
       ...martina,
-      prestaciones: [{ id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true }],
+      prestaciones: [{ id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 }],
     };
     const presupuestos = [
       presupuesto({ id: 'presupuesto-kine', pacienteId: 'paciente-martina', prestacionId: 'prest-kine' }),
@@ -514,8 +514,8 @@ describe('FacturaForm — wizard de alta', () => {
     const pacienteConPrestaciones: Paciente = {
       ...martina,
       prestaciones: [
-        { id: 'prestacion-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true },
-        { id: 'prestacion-fono', pacienteId: 'paciente-martina', nombre: 'Fonoaudiología', activa: true },
+        { id: 'prestacion-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 },
+        { id: 'prestacion-fono', pacienteId: 'paciente-martina', nombre: 'Fonoaudiología', activa: true, anio: 2026 },
       ],
     };
     const presupuestos = [
@@ -764,7 +764,7 @@ describe('FacturaForm — AvisoModeloDatos por convivencia de modelos (D8, tasks
 describe('FacturaForm — prestación de la descripción sin campo visible (WU2)', () => {
   const pacienteConPrestaciones: Paciente = {
     ...martina,
-    prestaciones: [{ id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true }],
+    prestaciones: [{ id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 }],
   };
 
   function repositoriosConPrestacion() {

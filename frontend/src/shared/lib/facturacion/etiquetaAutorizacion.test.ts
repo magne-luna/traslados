@@ -54,7 +54,7 @@ describe('etiquetaAutorizacion (D4, tasks.md 3.2)', () => {
       autorizacion: autorizacion(),
       presupuesto: presupuesto({ prestacionId: 'prestacion-1' }),
     };
-    const conCatalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true }] });
+    const conCatalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 }] });
 
     expect(etiquetaAutorizacion(item, conCatalogo)).toBe('Kinesiología · Sin mes cargado');
   });
@@ -91,7 +91,7 @@ describe('etiquetaAutorizacion (D4, tasks.md 3.2)', () => {
       autorizacion: autorizacion({ periodoMes: '2026-03-01' }),
       presupuesto: presupuesto({ prestacionId: 'prestacion-1' }),
     };
-    const conCatalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true }] });
+    const conCatalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 }] });
 
     expect(etiquetaAutorizacion(item, conCatalogo)).toBe('Kinesiología · marzo 2026');
   });
@@ -100,7 +100,7 @@ describe('etiquetaAutorizacion (D4, tasks.md 3.2)', () => {
   // presupuesto con la misma prestación son N opciones IDÉNTICAS en el `<select>` del Paso 2 --
   // exactamente el problema "presupuestos indistinguibles entre sí" que design.md D6b señala.
   it('3 meses del mismo presupuesto y la misma prestación producen 3 etiquetas distintas (obligatorio, D6b)', () => {
-    const catalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true }] });
+    const catalogo = paciente({ prestaciones: [{ id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 }] });
     const mismoPresupuesto = presupuesto({ id: 'presupuesto-1', prestacionId: 'prestacion-1' });
 
     const mesEnero: AutorizacionPendiente = { autorizacion: autorizacion({ id: 'autorizacion-enero', periodoMes: '2026-01-01' }), presupuesto: mismoPresupuesto };
@@ -121,7 +121,7 @@ describe('etiquetaAutorizacion (D4, tasks.md 3.2)', () => {
 // de resolución ni parsear el fallback.
 describe('prestacionRealAutorizacion', () => {
   it('devuelve la Prestacion del catálogo del paciente cuando prestacionId resuelve', () => {
-    const kinesiologia = { id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true };
+    const kinesiologia = { id: 'prestacion-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 };
     const item: AutorizacionPendiente = {
       autorizacion: autorizacion(),
       presupuesto: presupuesto({ prestacionId: 'prestacion-1' }),

@@ -15,6 +15,7 @@ function habitual(id: string, overrides: Partial<RecorridoHabitual> = {}): Recor
     direccionFinalId: 'dir-escuela',
     diaSemana: 'lunes',
     hora: '08:00',
+    anio: 2026,
     ...overrides,
   };
 }

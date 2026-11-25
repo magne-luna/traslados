@@ -21,6 +21,9 @@ export interface Prestacion {
   nombre: string;
   descripcion?: string;
   activa: boolean;
+  /** Año al que pertenece (carpetas por año, datos-paciente-por-anio D1). La misma prestación en
+   *  dos años son dos filas independientes. ⚠️ Campo agregado sobre el docx. */
+  anio: number;
 }
 
 /** Payload de alta: todo lo de Prestacion salvo el id, que asigna el repository. */

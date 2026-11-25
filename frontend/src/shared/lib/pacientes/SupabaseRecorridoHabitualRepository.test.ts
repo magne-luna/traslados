@@ -174,7 +174,7 @@ function filaRecorrido(overrides: Record<string, unknown> = {}): Record<string, 
 }
 
 function nuevoRecorridoMinimo(): NuevoRecorridoHabitual {
-  return { pacienteId: 'p-1', direccionInicialId: 'd-1', direccionFinalId: 'd-2', diaSemana: 'lunes', hora: '08:30' };
+  return { pacienteId: 'p-1', direccionInicialId: 'd-1', direccionFinalId: 'd-2', diaSemana: 'lunes', hora: '08:30', anio: 2026 };
 }
 
 // -------------------------------------------------------------------------------------------
@@ -256,6 +256,7 @@ describe('supabaseRecorridoHabitualRepository.create', () => {
       id_dir_final: 'd-2',
       dia_semana: 'lunes',
       hora: '08:30',
+      anio: 2026,
     });
   });
 

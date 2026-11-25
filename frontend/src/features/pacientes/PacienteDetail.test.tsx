@@ -905,14 +905,14 @@ describe('PacienteDetail — sección Catálogo de prestaciones (tasks.md 4.4)',
 
     expect(actualizar).toHaveBeenCalledWith(
       'paciente-martina',
-      { prestaciones: [expect.objectContaining({ pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true })] },
+      { prestaciones: [expect.objectContaining({ pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 })] },
     );
   });
 
   it('sin permiso de escritura, la sección de prestaciones queda de solo lectura, pero las prestaciones cargadas siguen legibles', () => {
     const conPrestacion: Paciente = {
       ...basePaciente,
-      prestaciones: [{ id: 'prest-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true } satisfies Prestacion],
+      prestaciones: [{ id: 'prest-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 } satisfies Prestacion],
     };
 
     renderConQuery(

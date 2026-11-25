@@ -75,14 +75,14 @@ Hecho (en main):
 - [x] Franja horaria de la hoja de ruta editable; horas sugeridas desde las 04:00 (834b6eb).
 
 Hecho en front, falta backend (Enzo, ver docs/PENDIENTE-ENZO.md):
-- [~] Valor del km en presupuestos + monto mensual estimado (b0eab3c). Cartel temporal
-      hasta que Enzo haga db push + deploy de `presupuestos`.
+- [~] Valor del km en presupuestos + monto mensual estimado (b0eab3c). Backend deployado
+      2026-11-25 (migración + `presupuestos`); falta probarlo y sacar el cartel temporal.
 
 Propuestas OPSX escritas, sin implementar (esperan revisión de Enzo + respuestas de Andrea):
 - [ ] Datos del paciente por año, carpetas 2025/2026/2027
       (openspec/changes/datos-paciente-por-anio/).
-- [ ] Viajes tercerizados Uber/remis en la hoja de ruta
-      (openspec/changes/viajes-tercerizados-hoja-de-ruta/).
+- [x] Viajes tercerizados Uber/remis en la hoja de ruta (d819ace, migración aplicada 2026-11-25).
+      Costo y reporte de deuda por agencia: fuera de alcance, lo gestionan por afuera.
 
 Sin definir (knowledge-base/10_preguntas_abiertas.md):
 - [ ] Viajes sueltos al hospital: hoy se cargan como dirección "Otro" del paciente; falta

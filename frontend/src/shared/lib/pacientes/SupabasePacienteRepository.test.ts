@@ -248,7 +248,7 @@ function filaPaciente(overrides: Record<string, unknown> = {}): Record<string, u
     ],
     direcciones: [{ id: 'd-1', calle: 'San Martín', numero: '123', tipo_lugar: 'domicilio' }],
     accesorios_pacientes: [{ accesorios: { tipo: 'andador' } }],
-    prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true }],
+    prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 }],
     ...overrides,
   };
 }
@@ -464,7 +464,10 @@ describe('supabasePacienteRepository — cobertura de obra social (3.4)', () => 
     configurar('obra_social', 'coberturas_paciente', 'select', (call) => {
       // El repository ordena server-side: el fake solo verifica que se pidió el orden correcto.
       expect(call.orders).toEqual([{ column: 'fecha_desde', ascending: false }]);
-      return ok([{ num_afiliado: 'AF-MAS-RECIENTE' }]);
+      return ok([
+        { id: 'c-2', paciente_id: 'p-1', obra_social_id: 'os-1', num_afiliado: 'AF-MAS-RECIENTE', fecha_desde: '2030-01-01', fecha_hasta: null },
+        { id: 'c-1', paciente_id: 'p-1', obra_social_id: 'os-1', num_afiliado: 'AF-VIEJO', fecha_desde: '2029-01-01', fecha_hasta: '2029-12-31' },
+      ]);
     });
 
     const resultado = await supabasePacienteRepository.getById('p-1');
@@ -472,13 +475,13 @@ describe('supabasePacienteRepository — cobertura de obra social (3.4)', () => 
     expect(resultado?.numeroAfiliado.valor).toBe('AF-MAS-RECIENTE');
   });
 
-  it('getById no consulta cobertura si el paciente no tiene obra social asignada', async () => {
+  it('getById sin obra social asignada: igual lista sus coberturas (datos-paciente-por-anio), afiliado vacío', async () => {
     configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: null })]));
 
     const resultado = await supabasePacienteRepository.getById('p-1');
 
     const consultasCobertura = calls.filter((c) => c.schema === 'obra_social' && c.table === 'coberturas_paciente');
-    expect(consultasCobertura).toHaveLength(0);
+    expect(consultasCobertura).toHaveLength(1);
     expect(resultado?.numeroAfiliado.valor).toBe('');
   });
 
@@ -955,8 +958,8 @@ describe('supabasePacienteRepository — lectura de prestaciones', () => {
   it('getById trae las prestaciones reales del paciente', async () => {
     const fila = filaPaciente({
       prestaciones: [
-        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true },
-        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: false },
+        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true, anio: 2026 },
+        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: false, anio: 2026 },
       ],
     });
     configurar('pacientes', 'paciente', 'select', () => ok([fila]));
@@ -964,8 +967,8 @@ describe('supabasePacienteRepository — lectura de prestaciones', () => {
     const paciente = await supabasePacienteRepository.getById('p-1');
 
     expect(paciente?.prestaciones).toEqual([
-      { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true },
-      { id: 'prest-2', pacienteId: 'p-1', nombre: 'Fonoaudiología', descripcion: undefined, activa: false },
+      { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true, anio: 2026 },
+      { id: 'prest-2', pacienteId: 'p-1', nombre: 'Fonoaudiología', descripcion: undefined, activa: false, anio: 2026 },
     ]);
   });
 
@@ -985,51 +988,51 @@ describe('supabasePacienteRepository.update — diff de prestaciones (baja lógi
     configurar('pacientes', 'paciente', 'select', () => ok([filaExistente]));
 
     await supabasePacienteRepository.update('p-1', {
-      prestaciones: [{ id: 'prest-nueva', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true }],
+      prestaciones: [{ id: 'prest-nueva', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true, anio: 2026 }],
     });
 
     const upserts = calls.filter((c) => c.table === 'prestaciones' && c.op === 'upsert');
     expect(upserts).toHaveLength(1);
     expect(upserts[0]?.payload).toEqual([
-      { id: 'prest-nueva', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true },
+      { id: 'prest-nueva', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 },
     ]);
     expect(calls.filter((c) => c.table === 'prestaciones' && c.op === 'delete')).toHaveLength(0);
   });
 
   it('edita una prestación existente por id, sin borrarla ni reinsertarla', async () => {
     const filaExistente = filaPaciente({
-      prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true }],
+      prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 }],
     });
     configurar('pacientes', 'paciente', 'select', () => ok([filaExistente]));
 
     await supabasePacienteRepository.update('p-1', {
       prestaciones: [
-        { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Dos veces por semana', activa: true },
+        { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Dos veces por semana', activa: true, anio: 2026 },
       ],
     });
 
     const upserts = calls.filter((c) => c.table === 'prestaciones' && c.op === 'upsert');
     expect(upserts).toHaveLength(1);
     expect(upserts[0]?.payload).toEqual([
-      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Dos veces por semana', activa: true },
+      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Dos veces por semana', activa: true, anio: 2026 },
     ]);
     expect(calls.filter((c) => c.table === 'prestaciones' && c.op === 'delete')).toHaveLength(0);
   });
 
   it('quitar una prestación con activa: false en el payload entrante hace upsert, nunca DELETE', async () => {
     const filaExistente = filaPaciente({
-      prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true }],
+      prestaciones: [{ id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 }],
     });
     configurar('pacientes', 'paciente', 'select', () => ok([filaExistente]));
 
     await supabasePacienteRepository.update('p-1', {
-      prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: false }],
+      prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: false, anio: 2026 }],
     });
 
     const upserts = calls.filter((c) => c.table === 'prestaciones' && c.op === 'upsert');
     expect(upserts).toHaveLength(1);
     expect(upserts[0]?.payload).toEqual([
-      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: false },
+      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: false, anio: 2026 },
     ]);
     expect(calls.filter((c) => c.table === 'prestaciones' && c.op === 'delete')).toHaveLength(0);
   });
@@ -1037,22 +1040,22 @@ describe('supabasePacienteRepository.update — diff de prestaciones (baja lógi
   it('una prestación existente que desaparece del payload entrante se da de baja lógica (activa: false), nunca DELETE', async () => {
     const filaExistente = filaPaciente({
       prestaciones: [
-        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true },
-        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: true },
+        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 },
+        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: true, anio: 2026 },
       ],
     });
     configurar('pacientes', 'paciente', 'select', () => ok([filaExistente]));
 
     await supabasePacienteRepository.update('p-1', {
-      prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true }],
+      prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true, anio: 2026 }],
     });
 
     const upserts = calls.filter((c) => c.table === 'prestaciones' && c.op === 'upsert');
     expect(upserts).toHaveLength(1);
     expect(upserts[0]?.payload).toEqual(
       expect.arrayContaining([
-        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true },
-        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: false },
+        { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: null, activa: true, anio: 2026 },
+        { id: 'prest-2', paciente_id: 'p-1', nombre: 'Fonoaudiología', descripcion: null, activa: false, anio: 2026 },
       ]),
     );
     expect(calls.filter((c) => c.table === 'prestaciones' && c.op === 'delete')).toHaveLength(0);
@@ -1082,7 +1085,7 @@ describe('supabasePacienteRepository.update — diff de prestaciones (baja lógi
 
     await expect(
       supabasePacienteRepository.update('p-1', {
-        prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true }],
+        prestaciones: [{ id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', activa: true, anio: 2026 }],
       }),
     ).rejects.toThrow('No se pudo guardar el paciente.');
   });
@@ -1198,7 +1201,9 @@ describe('supabasePacienteRepository.update — reemplazo de CUD con datos (3.10
 describe('supabasePacienteRepository.update — cobertura (3.11)', () => {
   it('sin cambio en numeroAfiliado.valor no escribe sobre coberturas_paciente', async () => {
     configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
-    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([{ num_afiliado: 'AF-1' }]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () =>
+      ok([{ id: 'c-1', paciente_id: 'p-1', obra_social_id: 'os-1', num_afiliado: 'AF-1', fecha_desde: '2020-01-01', fecha_hasta: null }]),
+    );
 
     await supabasePacienteRepository.update('p-1', {
       apellido: 'Nuevo',
@@ -2038,5 +2043,128 @@ describe('supabasePacienteRepository.listPage — filtros por obra social y ampa
     const columnas = consulta?.eq.map(([columna]) => columna) ?? [];
     expect(columnas).not.toContain('obra_social_id');
     expect(columnas).not.toContain('amparo_judicial');
+  });
+});
+
+// -------------------------------------------------------------------------------------------
+// datos-paciente-por-anio, tasks.md 5.1 — coberturas por período
+// -------------------------------------------------------------------------------------------
+
+describe('supabasePacienteRepository — coberturas por período (datos-paciente-por-anio)', () => {
+  const vigenteOs1 = { id: 'cob-1', paciente_id: 'p-1', obra_social_id: 'os-1', num_afiliado: 'AF-1', fecha_desde: '2020-01-01', fecha_hasta: null };
+  const viejaOs0 = { id: 'cob-0', paciente_id: 'p-1', obra_social_id: 'os-0', num_afiliado: 'AF-0', fecha_desde: '2019-01-01', fecha_hasta: '2019-12-31' };
+
+  it('getById devuelve todas las coberturas y el afiliado de la vigente de su obra social', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([viejaOs0, vigenteOs1]));
+
+    const paciente = await supabasePacienteRepository.getById('p-1');
+
+    expect(paciente?.numeroAfiliado.valor).toBe('AF-1');
+    expect(paciente?.coberturas).toEqual([
+      { id: 'cob-0', obraSocialId: 'os-0', numeroAfiliado: 'AF-0', fechaDesde: '2019-01-01', fechaHasta: '2019-12-31' },
+      { id: 'cob-1', obraSocialId: 'os-1', numeroAfiliado: 'AF-1', fechaDesde: '2020-01-01' },
+    ]);
+  });
+
+  it('update con coberturas: primero cierra la existente, después inserta la nueva, nunca borra', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([vigenteOs1]));
+
+    await supabasePacienteRepository.update('p-1', {
+      coberturas: [
+        { id: 'cob-1', obraSocialId: 'os-1', numeroAfiliado: 'AF-1', fechaDesde: '2020-01-01', fechaHasta: '2020-06-30' },
+        { id: 'nueva-1', obraSocialId: 'os-2', numeroAfiliado: 'AF-2', fechaDesde: '2020-07-01' },
+      ],
+    });
+
+    const escrituras = calls.filter((c) => c.table === 'coberturas_paciente' && c.op !== 'select');
+    expect(escrituras.map((c) => c.op)).toEqual(['upsert', 'insert']);
+    expect(escrituras[0]?.payload).toMatchObject({ id: 'cob-1', fecha_hasta: '2020-06-30' });
+    expect(escrituras[1]?.payload).toMatchObject({ paciente_id: 'p-1', obra_social_id: 'os-2', num_afiliado: 'AF-2', fecha_desde: '2020-07-01', fecha_hasta: null });
+    expect(escrituras[1]?.payload).not.toHaveProperty('id');
+    expect(calls.some((c) => c.table === 'coberturas_paciente' && c.op === 'delete')).toBe(false);
+  });
+
+  it('update con coberturas recalcula la obra social actual del paciente (la vigente hoy)', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([vigenteOs1]));
+
+    await supabasePacienteRepository.update('p-1', {
+      coberturas: [
+        { id: 'cob-1', obraSocialId: 'os-1', numeroAfiliado: 'AF-1', fechaDesde: '2020-01-01', fechaHasta: '2020-06-30' },
+        { id: 'nueva-1', obraSocialId: 'os-2', numeroAfiliado: 'AF-2', fechaDesde: '2020-07-01' },
+      ],
+    });
+
+    const updatePaciente = calls.find((c) => c.table === 'paciente' && c.op === 'update');
+    expect(updatePaciente?.payload).toEqual({ obra_social_id: 'os-2' });
+  });
+
+  it('coberturas superpuestas: rechaza sin escribir nada', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([vigenteOs1]));
+
+    await expect(
+      supabasePacienteRepository.update('p-1', {
+        coberturas: [
+          { id: 'cob-1', obraSocialId: 'os-1', numeroAfiliado: 'AF-1', fechaDesde: '2020-01-01' },
+          { id: 'nueva-1', obraSocialId: 'os-2', numeroAfiliado: 'AF-2', fechaDesde: '2020-07-01' },
+        ],
+      }),
+    ).rejects.toThrow(/superponerse/);
+    expect(calls.filter((c) => c.table === 'coberturas_paciente' && c.op !== 'select')).toHaveLength(0);
+  });
+
+  it('el trigger de la base (45601) se traduce a castellano', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([]));
+    configurar('obra_social', 'coberturas_paciente', 'insert', () => fail({ code: '45601', message: 'solape' }));
+
+    await expect(
+      supabasePacienteRepository.update('p-1', {
+        coberturas: [{ id: 'nueva-1', obraSocialId: 'os-2', numeroAfiliado: 'AF-2', fechaDesde: '2020-07-01' }],
+      }),
+    ).rejects.toThrow('Las coberturas del paciente no pueden superponerse en el tiempo.');
+  });
+
+  it('cambiar solo el nº de afiliado actualiza la cobertura vigente (no agrega una superpuesta)', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ obra_social_id: 'os-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([vigenteOs1]));
+
+    await supabasePacienteRepository.update('p-1', { numeroAfiliado: { valor: 'AF-NUEVO' } });
+
+    const escrituras = calls.filter((c) => c.table === 'coberturas_paciente' && c.op !== 'select');
+    expect(escrituras).toHaveLength(1);
+    expect(escrituras[0]?.payload).toMatchObject({ id: 'cob-1', num_afiliado: 'AF-NUEVO', fecha_desde: '2020-01-01' });
+  });
+
+  it('las prestaciones se piden con su año', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente()]));
+    await supabasePacienteRepository.getById('p-1');
+    const select = calls.find((c) => c.table === 'paciente' && c.op === 'select');
+    expect(select?.columns).toMatch(/prestaciones \( id, paciente_id, nombre, descripcion, activa, anio \)/);
+  });
+});
+
+describe('supabasePacienteRepository.create — cobertura sin afiliado (datos-paciente-por-anio)', () => {
+  it('con obra social y sin nº de afiliado, abre la cobertura desde hoy para que el presupuesto tenga de dónde sacarla', async () => {
+    configurarRpc('pacientes', 'crear_paciente_completo', () => ok('p-nuevo'));
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ id: 'p-nuevo', obra_social_id: 'os-1' })]));
+
+    await supabasePacienteRepository.create({ ...buildNuevoPacienteMinimo(), obraSocialId: 'os-1', numeroAfiliado: { valor: '' } });
+
+    const inserts = calls.filter((c) => c.table === 'coberturas_paciente' && c.op === 'insert');
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0]?.payload).toMatchObject({ paciente_id: 'p-nuevo', obra_social_id: 'os-1', num_afiliado: null, fecha_hasta: null });
+  });
+
+  it('con nº de afiliado la cobertura la crea la RPC: no se inserta otra', async () => {
+    configurarRpc('pacientes', 'crear_paciente_completo', () => ok('p-nuevo'));
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ id: 'p-nuevo', obra_social_id: 'os-1' })]));
+
+    await supabasePacienteRepository.create({ ...buildNuevoPacienteMinimo(), obraSocialId: 'os-1', numeroAfiliado: { valor: 'AF-1' } });
+
+    expect(calls.filter((c) => c.table === 'coberturas_paciente' && c.op === 'insert')).toHaveLength(0);
   });
 });
