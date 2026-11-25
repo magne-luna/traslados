@@ -72,5 +72,5 @@
 
 - [x] 9.1 `knowledge-base/04_modelo_de_datos.md` §Discrepancias + §Paciente (datos fijos vs. por año) y bullet `⚠️ Discrepancia con Traslados-Modelo-Datos.docx` en `CHANGES.md`
 - [x] 9.2 `knowledge-base/10_preguntas_abiertas.md` ítem 2 → marcar resuelto con link a este change y las respuestas de DA-1…DA-9
-- [ ] 9.3 Suite completa verde (`npm test` en `frontend/`) + `npx tsc -b --noEmit`
+- [x] 9.3 Suite completa verde (`npm test` en `frontend/`) + `npx tsc -b --noEmit`
 - [ ] 9.4 Prueba manual con Andrea tras el deploy de Enzo: preparar 2027 de un paciente copiando 2026, crear presupuesto 2027, cambio de OS a mitad de año
