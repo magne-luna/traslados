@@ -47,6 +47,9 @@ interface PacienteFormProps {
   onCancel: () => void;
   submitting?: boolean;
   submitError?: string | null;
+  /** datos-paciente-por-anio: en edición la obra social y el afiliado se cargan por período en la
+   *  sección "Datos por año" de la ficha; el formulario solo los pide en el alta. */
+  mostrarCobertura?: boolean;
 }
 
 // Formulario de alta/edición de paciente (tasks.md 6.2/6.5): datos personales, clínicos,
@@ -61,6 +64,7 @@ export function PacienteForm({
   onCancel,
   submitting = false,
   submitError = null,
+  mostrarCobertura = true,
 }: PacienteFormProps) {
   const [values, setValues] = useState<PacienteFormValues>(initial ?? DEFAULT_VALUES);
   const [errors, setErrors] = useState<PacienteFormErrors>({});
@@ -99,13 +103,15 @@ export function PacienteForm({
         onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
       />
 
-      <PacienteCoberturaFields
-        formId={formId}
-        values={values}
-        errors={errors}
-        obrasSociales={obrasSociales}
-        onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
-      />
+      {mostrarCobertura && (
+        <PacienteCoberturaFields
+          formId={formId}
+          values={values}
+          errors={errors}
+          obrasSociales={obrasSociales}
+          onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
+        />
+      )}
       </div>
       </CamposSoloLectura>
 

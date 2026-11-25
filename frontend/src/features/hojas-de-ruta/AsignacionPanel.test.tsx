@@ -408,6 +408,7 @@ describe('AsignacionPanel · destino habitual del paciente', () => {
     direccionFinalId: 'dir-escuela',
     diaSemana: 'jueves' as const,
     hora: '08:15',
+    anio: 2026,
   };
 
   // 2026-08-27 es jueves.

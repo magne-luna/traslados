@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Paciente } from '../../shared/types/paciente';
 import type { ObraSocial } from '../../shared/types/obraSocial';
@@ -74,7 +74,7 @@ const kinesiologia: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Kinesiología',
   activa: true,
-  anio: 2026,
+  anio: new Date().getFullYear(),
 };
 
 const fonoaudiologiaInactiva: Prestacion = {
@@ -82,7 +82,7 @@ const fonoaudiologiaInactiva: Prestacion = {
   pacienteId: 'paciente-martina',
   nombre: 'Fonoaudiología',
   activa: false,
-  anio: 2026,
+  anio: new Date().getFullYear(),
 };
 
 // obraSocialId 'osecac' (modalidad "general") — usada por los tests de la rama general.
@@ -806,7 +806,7 @@ describe('PresupuestoForm — traer destinos habituales del paciente (tasks.md 8
           direccionFinalId: 'dir-escuela',
           diaSemana: 'lunes',
           hora: '08:00',
-          anio: 2026,
+          anio: new Date().getFullYear(),
         },
       ] satisfies RecorridoHabitual[]),
     };
@@ -881,5 +881,52 @@ describe('PresupuestoForm — valor del km y monto mensual estimado', () => {
     await user.type(screen.getByLabelText(/días mensuales/i), '23');
 
     expect(screen.getByText('Monto mensual estimado (calculado)').nextSibling).toHaveTextContent('—');
+  });
+});
+
+// datos-paciente-por-anio, tasks.md 7.1 / 7.3 (spec presupuesto-crud).
+describe('PresupuestoForm — datos del año de la vigencia', () => {
+  const hidro2027: Prestacion = { id: 'hidro-27', pacienteId: 'paciente-martina', nombre: 'Hidroterapia', activa: true, anio: 2027 };
+  const kine2026: Prestacion = { id: 'kine-26', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 };
+
+  it('presupuesto 2027 cargado en 2026: solo ofrece las prestaciones de 2027', async () => {
+    const paciente: Paciente = { ...martinaSwiss, prestaciones: [kine2026, hidro2027] };
+    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[paciente]} obrasSociales={[swissMedical]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    await elegirEnCombobox(screen.getByLabelText(/paciente/i), 'paciente-martina');
+    fireEvent.change(screen.getByLabelText(/vigente desde/i), { target: { value: '2027-01-01' } });
+
+    expect(screen.getByText('Hidroterapia')).toBeInTheDocument();
+    expect(screen.queryByText('Kinesiología')).not.toBeInTheDocument();
+  });
+
+  it('obra social = la de la cobertura vigente en la fecha de vigencia (cambio de OS a mitad de año)', async () => {
+    const paciente: Paciente = {
+      ...martina,
+      obraSocialId: 'osecac',
+      coberturas: [
+        { id: 'c1', obraSocialId: 'osecac', numeroAfiliado: 'A', fechaDesde: '2027-01-01', fechaHasta: '2027-07-31' },
+        { id: 'c2', obraSocialId: 'swiss-medical', numeroAfiliado: 'B', fechaDesde: '2027-08-01' },
+      ],
+    };
+    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[paciente]} obrasSociales={[osecac, swissMedical]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    await elegirEnCombobox(screen.getByLabelText(/paciente/i), 'paciente-martina');
+    fireEvent.change(screen.getByLabelText(/vigente desde/i), { target: { value: '2027-08-01' } });
+
+    expect(screen.getByText(swissMedical.nombre)).toBeInTheDocument();
+  });
+
+  it('sin cobertura vigente en esa fecha: bloquea con mensaje que remite a la ficha', async () => {
+    const paciente: Paciente = {
+      ...martina,
+      coberturas: [{ id: 'c1', obraSocialId: 'osecac', numeroAfiliado: 'A', fechaDesde: '2027-01-01', fechaHasta: '2027-07-31' }],
+    };
+    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[paciente]} obrasSociales={[osecac]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+
+    await elegirEnCombobox(screen.getByLabelText(/paciente/i), 'paciente-martina');
+    fireEvent.change(screen.getByLabelText(/vigente desde/i), { target: { value: '2028-01-01' } });
+
+    expect(screen.getByText(/no tiene obra social vigente/i)).toBeInTheDocument();
   });
 });

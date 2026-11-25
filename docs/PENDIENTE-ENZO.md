@@ -76,3 +76,30 @@ agencia). Pedido de Andrea en la reunión del 2026-10-07. Change
 **Cómo probar:** Hojas de ruta → Nuevo recorrido → tildar "Viaje tercerizado" → Remis, agencia
 "París" → Crear recorrido. Recargar: la tarjeta dice "Remis · París", y también aparece así en la
 vista imprimible y en el panel del dashboard.
+
+---
+
+## 3. Datos del paciente por año — ⏳ pendiente
+
+**Qué es:** carpetas por año en la ficha del paciente (prestaciones, destinos y obra social por
+año). Change `openspec/changes/datos-paciente-por-anio/`. Código en la rama
+`feat/datos-paciente-por-anio` — **no mergear a `main` antes de los pasos 1 a 3**.
+
+**Qué falta, en este orden:**
+
+1. Diagnóstico (SQL editor de Supabase). Tiene que dar 0; si no, dejar una sola cobertura por
+   fecha en esos pacientes — si no, la migración aborta sin tocar nada:
+   ```sql
+   SELECT paciente_id, coalesce(fecha_desde, '2026-01-01') AS desde, count(*)
+   FROM obra_social.coberturas_paciente GROUP BY 1, 2 HAVING count(*) > 1;
+   ```
+2. `supabase db push` (aplica `20261125130000_pacientes_anio_prestaciones_recorridos.sql` y
+   `20261125140000_coberturas_periodo.sql`).
+3. `supabase functions deploy facturar`.
+4. Mergear la rama y deployar el frontend **enseguida**: con la migración aplicada, el frontend
+   viejo falla al cambiar un nº de afiliado (regla de no-solape).
+
+**Cómo probar:** ficha de un paciente → "Datos por año" → pestaña 2027 → "Copiar desde 2026" →
+crear un presupuesto con vigencia desde 2027-01-01: solo ofrece las prestaciones de 2027.
+Cambio de obra social: en 2027 → "Cambiar de obra social" desde 2027-08-01 → un presupuesto con
+vigencia 2027-08-01 sale con la obra social nueva.

@@ -26,7 +26,7 @@
 - [x] 3.2 GREEN + wiring en `supabase/functions/facturar/index.ts` (deja de leer `paciente.obra_social_id`, D4)
 - [x] 3.3 `supabase/functions/presupuestos/index.ts`: devolver/aceptar `anio` de prestaciones donde las lea; test de mapeo si hay función pura, si no documentar en el PR
 - [ ] 3.4 **[lo aplica Enzo]** `supabase functions deploy facturar presupuestos` (después de 2.3)
-- [ ] 3.5 Agregar los pasos 2.3 y 3.4 a `docs/PENDIENTE-ENZO.md` con el formato existente (qué es, qué pasa hoy, qué falta en orden, cómo probar)
+- [x] 3.5 Agregar los pasos 2.3 y 3.4 a `docs/PENDIENTE-ENZO.md` con el formato existente (qué es, qué pasa hoy, qué falta en orden, cómo probar)
 
 ## 4. Tipos y mapping (PR 2)
 
@@ -47,30 +47,30 @@
 
 ## 6. Ficha del paciente (PR 2)
 
-- [ ] 6.1 RED: `PacienteDetail.test.tsx` — selector de años, año actual por defecto, datos fijos fuera de las pestañas
-- [ ] 6.2 GREEN: selector de año en `PacienteDetail.tsx` reusando componentes de `design-system/components.tsx` (revisar catálogo antes), Tailwind sin inline styles
-- [ ] 6.3 RED/GREEN: `PrestacionesEditor` filtra y crea con el `anio` seleccionado (spec "Hidroterapia solo en 2027", "Misma prestación en dos años")
-- [ ] 6.4 RED/GREEN: `RecorridosHabitualesEditor` idem (spec "Cambio de escuela"); direcciones siguen comunes
-- [ ] 6.5 RED/GREEN: `PacienteCoberturaFields` → lista de coberturas del año (OS, afiliado, desde, hasta), "cambiar de obra social" cierra la vigente y abre otra; error visible en solape
-- [ ] 6.6 RED/GREEN: acción "Copiar desde <año-1>" visible solo con el año vacío
-- [ ] 6.7 Reemplazar el `AvisoModeloDatos` de coberturas ("no hay historial") por el aviso de datos por año (D7); test que lo verifica
+- [x] 6.1 RED: `PacienteDetail.test.tsx` — selector de años, año actual por defecto, datos fijos fuera de las pestañas
+- [x] 6.2 GREEN: selector de año en `PacienteDetail.tsx` reusando componentes de `design-system/components.tsx` (revisar catálogo antes), Tailwind sin inline styles
+- [x] 6.3 RED/GREEN: `PrestacionesEditor` filtra y crea con el `anio` seleccionado (spec "Hidroterapia solo en 2027", "Misma prestación en dos años")
+- [x] 6.4 RED/GREEN: `RecorridosHabitualesEditor` idem (spec "Cambio de escuela"); direcciones siguen comunes
+- [x] 6.5 RED/GREEN: `PacienteCoberturaFields` → lista de coberturas del año (OS, afiliado, desde, hasta), "cambiar de obra social" cierra la vigente y abre otra; error visible en solape
+- [x] 6.6 RED/GREEN: acción "Copiar desde <año-1>" visible solo con el año vacío
+- [x] 6.7 Reemplazar el `AvisoModeloDatos` de coberturas ("no hay historial") por el aviso de datos por año (D7); test que lo verifica
 
 ## 7. Presupuestos (PR 3)
 
-- [ ] 7.1 RED: `PresupuestoForm.test.tsx` — prestaciones/destinos del año de `vigenciaDesde` (fallback `fechaEmision`); cambio de año quita prestaciones ajenas con aviso; año sin prestaciones → estado vacío con link a la pestaña
-- [ ] 7.2 GREEN en `PresupuestoForm.tsx` / `construirDatosTrasladoDesdeRecorridos` (filtrar por año antes de construir)
-- [ ] 7.3 RED: obra social = `coberturaVigente(vigenciaDesde)`; sin cobertura → guardado bloqueado; edición de presupuesto viejo conserva su OS
-- [ ] 7.4 GREEN en `PresupuestoForm.tsx` (reemplaza la derivación desde `paciente.obraSocialId`)
-- [ ] 7.5 `PacienteResumen`/`list()` incluye lo mínimo para 7.1–7.4 (`anio` en prestaciones, coberturas) sin volver a traer la ficha completa; test del repo
+- [x] 7.1 RED: `PresupuestoForm.test.tsx` — prestaciones/destinos del año de `vigenciaDesde` (fallback `fechaEmision`); cambio de año quita prestaciones ajenas con aviso; año sin prestaciones → estado vacío con link a la pestaña
+- [x] 7.2 GREEN en `PresupuestoForm.tsx` / `construirDatosTrasladoDesdeRecorridos` (filtrar por año antes de construir)
+- [x] 7.3 RED: obra social = `coberturaVigente(vigenciaDesde)`; sin cobertura → guardado bloqueado; edición de presupuesto viejo conserva su OS
+- [x] 7.4 GREEN en `PresupuestoForm.tsx` (reemplaza la derivación desde `paciente.obraSocialId`)
+- [x] 7.5 `PacienteResumen`/`list()` incluye lo mínimo para 7.1–7.4 (`anio` en prestaciones, coberturas) sin volver a traer la ficha completa; test del repo
 
 ## 8. Hojas de ruta (PR 3)
 
-- [ ] 8.1 RED: `recorridosHabitualesDelDia.test.ts` — solo destinos del año de la fecha (spec "Hoja del 2027-03-01", "Año sin destinos")
-- [ ] 8.2 GREEN en `shared/lib/hojas-de-ruta/recorridosHabitualesDelDia.ts`
+- [x] 8.1 RED: `recorridosHabitualesDelDia.test.ts` — solo destinos del año de la fecha (spec "Hoja del 2027-03-01", "Año sin destinos")
+- [x] 8.2 GREEN en `shared/lib/hojas-de-ruta/recorridosHabitualesDelDia.ts`
 
 ## 9. Documentación y cierre
 
-- [ ] 9.1 `knowledge-base/04_modelo_de_datos.md` §Discrepancias + §Paciente (datos fijos vs. por año) y bullet `⚠️ Discrepancia con Traslados-Modelo-Datos.docx` en `CHANGES.md`
-- [ ] 9.2 `knowledge-base/10_preguntas_abiertas.md` ítem 2 → marcar resuelto con link a este change y las respuestas de DA-1…DA-9
+- [x] 9.1 `knowledge-base/04_modelo_de_datos.md` §Discrepancias + §Paciente (datos fijos vs. por año) y bullet `⚠️ Discrepancia con Traslados-Modelo-Datos.docx` en `CHANGES.md`
+- [x] 9.2 `knowledge-base/10_preguntas_abiertas.md` ítem 2 → marcar resuelto con link a este change y las respuestas de DA-1…DA-9
 - [ ] 9.3 Suite completa verde (`npm test` en `frontend/`) + `npx tsc -b --noEmit`
 - [ ] 9.4 Prueba manual con Andrea tras el deploy de Enzo: preparar 2027 de un paciente copiando 2026, crear presupuesto 2027, cambio de OS a mitad de año

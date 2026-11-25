@@ -550,9 +550,13 @@ resuelto de esa reunión (inactivar, valor del km en presupuesto, buscador de pa
 2. **Datos del paciente por año (carpetas 2025/2026/2027).** Fijos: nombre, DNI, CUIL y fecha de
    nacimiento. Todo lo demás (diagnóstico, obra social, prestaciones, destinos) puede cambiar año a
    año, y un paciente puede cambiar de obra social a mitad de año (dos o más presupuestos el mismo
-   año). Andrea necesita cargar ya lo de 2027 para presentar presupuestos. Pendiente de una
-   propuesta OPSX: cambia la estructura de la base y se pierde parte de lo cargado (Stefano ya se
-   lo avisó). Video: minutos 6:12 a 18:00. **Decisor**: equipo + Andrea.
+   año). Andrea necesita cargar ya lo de 2027 para presentar presupuestos. Video: minutos 6:12 a
+   18:00.
+   **Decidido e implementado (Enzo, 2026-11-25 — `openspec/changes/datos-paciente-por-anio/`)**:
+   prestaciones y destinos habituales por año; obra social y afiliado por período (coberturas con
+   desde/hasta); diagnóstico, CUD y direcciones siguen únicos y editables; lo ya cargado quedó en
+   2026 y "X 2027" pasó a "X" en 2027 (sin pérdida de datos); el año del presupuesto lo define su
+   vigencia desde. Detalle de DA-1…DA-9 en el `design.md` del change.
 
 3. **Viajes sueltos (turnos de hospital, ej. Garrahan a las 5 a.m.).** Hoy se resuelven cargando el
    hospital como dirección del paciente (tipo "Otro") y armando el recorrido en la hoja de ese día.

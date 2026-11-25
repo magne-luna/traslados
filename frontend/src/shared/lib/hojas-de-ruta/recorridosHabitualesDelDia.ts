@@ -98,6 +98,10 @@ export function agruparRecorridosHabitualesPorDia(
     return { diaDeLaFecha: undefined, delDia: [], otrosDias: [...recorridos] };
   }
 
+  // datos-paciente-por-anio (D4): solo los destinos del año de la fecha de la hoja.
+  const anio = Number(fechaIso.slice(0, 4));
+  recorridos = recorridos.filter((r) => r.anio === anio);
+
   const delDia = recorridos.filter((r) => r.diaSemana === diaDeLaFecha).sort(porHora);
   const otrosDias = recorridos.filter((r) => r.diaSemana !== diaDeLaFecha).sort(porDiaYHora);
 
