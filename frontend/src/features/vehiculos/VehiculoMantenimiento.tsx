@@ -4,6 +4,7 @@ import { estadoHabilitacion } from '../../shared/lib/mantenimiento/estadoHabilit
 import { estadoServicePreventivo } from '../../shared/lib/mantenimiento/estadoServicePreventivo';
 import type { Vehiculo } from '../../shared/types/vehiculo';
 import { HABILITACION_COPY, SERVICE_COPY, TIPO_HABILITACION_LABELS } from './mantenimientoCopy';
+import { formatearFechaIso } from '../../shared/lib/fechas';
 
 interface VehiculoMantenimientoProps {
   vehiculo: Vehiculo;
@@ -65,7 +66,7 @@ export function VehiculoMantenimiento({ vehiculo, ahora = new Date() }: Vehiculo
                     <div className="flex flex-col gap-0.5">
                       <span className="font-body text-[11px] text-muted">Vence</span>
                       <span className="font-body text-[13px] font-semibold text-ink">
-                        {new Date(habilitacion.fechaVencimiento).toLocaleDateString('es-AR')}
+                        {formatearFechaIso(habilitacion.fechaVencimiento)}
                       </span>
                     </div>
                     <div className="flex flex-col gap-0.5">

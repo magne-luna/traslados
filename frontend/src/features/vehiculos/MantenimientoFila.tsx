@@ -2,9 +2,10 @@ import { Button, Chip } from '../../design-system/components';
 import { Td, Tr } from '../../design-system/table';
 import type { MantenimientoRegistro } from '../../shared/types/vehiculo';
 import { SUBTIPO_LABELS, TIPO_INTERVENCION_CHIP_KIND, TIPO_INTERVENCION_LABELS } from './mantenimientoCategoriaOptions';
+import { formatearFechaIso } from '../../shared/lib/fechas';
 
 function formatoFecha(fechaIso: string): string {
-  return new Date(fechaIso).toLocaleDateString('es-AR');
+  return formatearFechaIso(fechaIso);
 }
 
 // Sub-tipo mostrado con su `detalle` en vez de la etiqueta genérica cuando es 'otro' (spec

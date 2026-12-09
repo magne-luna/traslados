@@ -4,20 +4,12 @@ import { Alert } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import { iconCasa } from '../../design-system/icons';
 import type { DocumentoRepository } from '../../shared/lib/documentos/DocumentoRepository';
+import { formatearFechaIso } from '../../shared/lib/fechas';
 import { generateId } from '../../shared/lib/id';
 import type { ActualizacionConductor, AsignacionSemanal, Conductor, NuevoConductor } from '../../shared/types/conductor';
 import { AsignacionSemanalTabla } from './AsignacionSemanalTabla';
 import { ConductorDocumentos } from './ConductorDocumentos';
 import { ConductorForm, type ConductorFormValues } from './ConductorForm';
-
-// Fecha de nacimiento se guarda como 'YYYY-MM-DD' (sin componente de hora): formatear con
-// `new Date(iso).toLocaleDateString()` corre el string por UTC medianoche y luego lo muestra en
-// el huso horario local, lo que puede mostrar el día anterior (bug ya presente en
-// PacienteResumen/CudFields — no replicarlo acá). Se arma el string a mano, sin pasar por Date.
-function formatearFechaNacimiento(iso: string): string {
-  const [anio, mes, dia] = iso.split('-');
-  return `${Number(dia)}/${Number(mes)}/${anio}`;
-}
 
 interface ConductorDetailProps {
   /** null = alta de un conductor nuevo; el resto de las secciones solo aplica en edición. */
@@ -123,7 +115,7 @@ export function ConductorDetail({ conductor, crear, actualizar, documentoReposit
               <div className="flex flex-col gap-0.5">
                 <span className="font-body text-[11px] text-muted">Fecha de nacimiento</span>
                 <span className="font-body text-[13px] font-semibold text-ink">
-                  {conductor.fechaNacimiento ? formatearFechaNacimiento(conductor.fechaNacimiento) : 'Sin datos'}
+                  {conductor.fechaNacimiento ? formatearFechaIso(conductor.fechaNacimiento) : 'Sin datos'}
                 </span>
               </div>
             </div>
