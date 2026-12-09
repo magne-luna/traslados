@@ -5,6 +5,7 @@ import { estadoCud } from '../../shared/lib/pacientes/estadoCud';
 import type { ObraSocial } from '../../shared/types/obraSocial';
 import type { Paciente } from '../../shared/types/paciente';
 import { labelAccesorio } from '../../shared/lib/accesorios/IconoAccesorio';
+import { formatearFechaIso, parsearFechaIso } from '../../shared/lib/fechas';
 
 interface PacienteResumenProps {
   paciente: Paciente;
@@ -26,7 +27,7 @@ export function nombreCompleto(paciente: NombreCompleto): string {
 }
 
 function calcularEdad(fechaNacimiento: string, ahora: Date): number {
-  const nacimiento = new Date(fechaNacimiento);
+  const nacimiento = parsearFechaIso(fechaNacimiento);
   let edad = ahora.getFullYear() - nacimiento.getFullYear();
   const aunNoCumplioEsteAnio =
     ahora.getMonth() < nacimiento.getMonth() ||
@@ -74,7 +75,7 @@ export function PacienteResumen({ paciente, obrasSociales, onEdit, ahora = new D
         <div className="flex flex-col gap-0.5">
           <span className="font-body text-[11px] text-muted">Fecha de nacimiento</span>
           <span className="font-body text-[13px] font-semibold text-ink">
-            {new Date(paciente.fechaNacimiento).toLocaleDateString('es-AR')}
+            {formatearFechaIso(paciente.fechaNacimiento)}
           </span>
         </div>
       </div>

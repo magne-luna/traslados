@@ -47,7 +47,14 @@ export function parsePrestacionRow(row: unknown): Prestacion | null {
     nombre,
     descripcion: readOptionalString(row, 'descripcion'),
     activa: typeof row.activa === 'boolean' ? row.activa : true,
+    anio: leerAnio(row),
   };
+}
+
+/** `anio` de la fila; sin la columna (backend anterior a datos-paciente-por-anio) → año en curso,
+ *  el mismo DEFAULT que la base. */
+function leerAnio(row: Record<string, unknown>): number {
+  return typeof row.anio === 'number' && Number.isInteger(row.anio) ? row.anio : new Date().getFullYear();
 }
 
 /** Fila para escribir en `pacientes.prestaciones`. `descripcion` es opcional en el dominio y
@@ -60,6 +67,7 @@ export interface PrestacionRowInput {
   nombre: string;
   descripcion: string | null;
   activa: boolean;
+  anio: number;
 }
 
 export function toPrestacionRow(prestacion: Prestacion): PrestacionRowInput {
@@ -69,6 +77,7 @@ export function toPrestacionRow(prestacion: Prestacion): PrestacionRowInput {
     nombre: prestacion.nombre,
     descripcion: prestacion.descripcion?.trim() ? prestacion.descripcion.trim() : null,
     activa: prestacion.activa,
+    anio: prestacion.anio,
   };
 }
 
@@ -85,5 +94,6 @@ export function toNuevaPrestacionRow(nueva: NuevaPrestacion): Omit<PrestacionRow
     nombre: nueva.nombre,
     descripcion: nueva.descripcion?.trim() ? nueva.descripcion.trim() : null,
     activa: nueva.activa,
+    anio: nueva.anio,
   };
 }

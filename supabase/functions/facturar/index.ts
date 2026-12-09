@@ -46,6 +46,7 @@ import {
   type PlantillaCampo,
 } from '../_shared/emisionSnapshots.ts';
 import { construirFacturaPdf, type DatosFacturaPdf } from './facturaPdf.ts';
+import { resolverCoberturaFactura, type CoberturaFila } from '../_shared/resolverCoberturaFactura.ts';
 
 const MODULO = 'facturacion';
 const TIMEOUT_MINISERVER_MS = 25_000;
@@ -164,7 +165,44 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!pacienteRow || !isRecord(pacienteRow)) return jsonResponse(404, { error: 'el paciente de la factura no existe' });
 
-  const obraSocialId = texto(pacienteRow.obra_social_id);
+  // datos-paciente-por-anio (design.md D4): la obra social sale del PRESUPUESTO de la factura
+  // (factura → autorización → presupuesto) y el afiliado de la cobertura vigente en la fecha
+  // inicial — ver resolverCoberturaFactura.ts. Antes: `paciente.obra_social_id` + cobertura más
+  // reciente, que con un cambio de obra social a mitad de año facturaba a la obra social nueva.
+  let obraSocialPresupuesto: string | null = null;
+  const autorizacionId = texto(facturaRow.autorizacion_id);
+  if (autorizacionId) {
+    const { data: autorizacionRow } = await admin
+      .schema('facturacion')
+      .from('autorizacion')
+      .select('presupuesto ( obra_social_id )')
+      .eq('id', autorizacionId)
+      .maybeSingle();
+    const presupuesto = autorizacionRow && isRecord(autorizacionRow) ? autorizacionRow.presupuesto : null;
+    obraSocialPresupuesto = presupuesto && isRecord(presupuesto) ? texto(presupuesto.obra_social_id) || null : null;
+  }
+
+  const { data: coberturasRows } = await admin
+    .schema('obra_social')
+    .from('coberturas_paciente')
+    .select('obra_social_id, num_afiliado, fecha_desde, fecha_hasta')
+    .eq('paciente_id', pacienteId);
+  const coberturas: CoberturaFila[] = Array.isArray(coberturasRows)
+    ? coberturasRows.filter(isRecord).map((c) => ({
+        obraSocialId: texto(c.obra_social_id),
+        numAfiliado: texto(c.num_afiliado),
+        fechaDesde: texto(c.fecha_desde),
+        fechaHasta: texto(c.fecha_hasta) || null,
+      }))
+    : [];
+  const cobertura = resolverCoberturaFactura({
+    obraSocialPresupuesto,
+    obraSocialPaciente: texto(pacienteRow.obra_social_id) || null,
+    coberturas,
+    fecha: texto(facturaRow.fecha_init) || new Date().toISOString().slice(0, 10),
+  });
+
+  const obraSocialId = cobertura?.obraSocialId ?? '';
   const { data: obraSocialRow } = await admin
     .schema('obra_social')
     .from('obra_social')
@@ -186,16 +224,6 @@ Deno.serve(async (req) => {
     .from('plantilla_campo')
     .select('id, etiqueta, origen, orden')
     .eq('obra_social_id', obraSocialId);
-
-  const { data: coberturaRow } = await admin
-    .schema('obra_social')
-    .from('coberturas_paciente')
-    .select('num_afiliado')
-    .eq('paciente_id', pacienteId)
-    .eq('obra_social_id', obraSocialId)
-    .order('fecha_desde', { ascending: false })
-    .limit(1)
-    .maybeSingle();
 
   // --- 5. Payload ARCA (puro) -------------------------------------------------------------
   const tipoComprobante = (texto(facturaRow.tipo) || 'A') as 'A' | 'B' | 'C';
@@ -266,7 +294,7 @@ Deno.serve(async (req) => {
 
   const identificadorOrigen = (texto(obraSocialRow.identificador_origen) ||
     'paciente.numeroAfiliado') as IdentificadorOrigenFactura;
-  const numAfiliado = coberturaRow && isRecord(coberturaRow) ? texto(coberturaRow.num_afiliado) : '';
+  const numAfiliado = cobertura?.numAfiliado ?? '';
   const identificador = resolverIdentificadorFactura(
     { dni: texto(pacienteRow.dni), numeroAfiliadoValor: numAfiliado },
     identificadorOrigen,

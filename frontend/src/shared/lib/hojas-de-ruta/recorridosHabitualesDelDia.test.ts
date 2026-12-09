@@ -15,6 +15,7 @@ function habitual(id: string, overrides: Partial<RecorridoHabitual> = {}): Recor
     direccionFinalId: 'dir-escuela',
     diaSemana: 'lunes',
     hora: '08:00',
+    anio: 2026,
     ...overrides,
   };
 }
@@ -94,5 +95,24 @@ describe('agruparRecorridosHabitualesPorDia', () => {
     agruparRecorridosHabitualesPorDia(entrada, '2026-08-27');
 
     expect(entrada).toEqual(copia);
+  });
+});
+
+// datos-paciente-por-anio, tasks.md 8.1 (spec "Destinos habituales del año de la fecha de la hoja").
+describe('agruparRecorridosHabitualesPorDia — por año', () => {
+  it('hoja del lunes 2027-03-01: solo los destinos de 2027', () => {
+    const lunes2026 = habitual('h-26', { diaSemana: 'lunes', anio: 2026 });
+    const lunes2027 = habitual('h-27', { diaSemana: 'lunes', anio: 2027 });
+
+    const agrupado = agruparRecorridosHabitualesPorDia([lunes2026, lunes2027], '2027-03-01');
+
+    expect(agrupado.delDia).toEqual([lunes2027]);
+    expect(agrupado.otrosDias).toEqual([]);
+  });
+
+  it('año sin destinos: no sugiere nada', () => {
+    const agrupado = agruparRecorridosHabitualesPorDia([habitual('h-26', { diaSemana: 'lunes', anio: 2026 })], '2028-03-06');
+    expect(agrupado.delDia).toEqual([]);
+    expect(agrupado.otrosDias).toEqual([]);
   });
 });

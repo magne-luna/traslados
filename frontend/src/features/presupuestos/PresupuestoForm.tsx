@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { coberturaVigente } from '../../shared/lib/pacientes/coberturas';
 import { AvisoModeloDatos, Button, CamposSoloLectura, FieldGroupHeading, InlineIcon } from '../../design-system/components';
 import { Alert, EmptyState } from '../../design-system/feedback';
 import { CampoNumerico, Field, FieldError, Input } from '../../design-system/form';
@@ -217,15 +218,30 @@ export function PresupuestoForm({
     }
     // Reset intencional solo por cambio de paciente/obra social (spec dedicada) — no por cambios
     // de lineas/seleccion en sí, que ya se leen del closure de este mismo render.
+    // datos-paciente-por-anio: cambiar la vigencia a otro año también quita lo elegido (las
+    // prestaciones son de un año), con el mismo aviso.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values.pacienteId, values.obraSocialId]);
+  }, [values.pacienteId, values.obraSocialId, (values.vigenciaDesde || values.fechaEmision).slice(0, 4)]);
 
   const obraSocialSeleccionada = obrasSociales.find((os) => os.id === values.obraSocialId);
   const pacienteSeleccionado = pacientes.find((p) => p.id === values.pacienteId);
+  // datos-paciente-por-anio (D4 / DA-9): el año de referencia lo define la vigencia desde (o la
+  // fecha de emisión): prestaciones, destinos y obra social salen de ese año / fecha.
+  const fechaReferencia = values.vigenciaDesde || values.fechaEmision;
+  const anioReferencia = Number(fechaReferencia.slice(0, 4));
   const prestacionesActivas = useMemo(
-    () => (pacienteSeleccionado?.prestaciones ?? []).filter((prestacion) => prestacion.activa),
-    [pacienteSeleccionado],
+    () =>
+      (pacienteSeleccionado?.prestaciones ?? []).filter((prestacion) => prestacion.activa && prestacion.anio === anioReferencia),
+    [pacienteSeleccionado, anioReferencia],
   );
+  // Obra social del presupuesto = la de la cobertura vigente en la fecha de referencia. Un
+  // paciente sin coberturas cargadas (dato todavía no leído) conserva el comportamiento anterior:
+  // su obra social actual.
+  const coberturasPaciente = pacienteSeleccionado?.coberturas ?? [];
+  const obraSocialDerivada =
+    coberturasPaciente.length > 0
+      ? (coberturaVigente(coberturasPaciente, fechaReferencia)?.obraSocialId ?? null)
+      : (pacienteSeleccionado?.obraSocialId ?? null);
 
   // Fix "la obra social debe derivarse del paciente, no elegirse aparte": `obraSocialId` deja de
   // ser un campo que el usuario tipea — se completa solo con `paciente.obraSocialId` (singular,
@@ -236,14 +252,14 @@ export function PresupuestoForm({
   // no hay por qué pisar lo que ya se guardó.
   useEffect(() => {
     if (isEditMode) return;
-    setValues((prev) => ({ ...prev, obraSocialId: pacienteSeleccionado?.obraSocialId ?? null }));
+    setValues((prev) => ({ ...prev, obraSocialId: obraSocialDerivada }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEditMode, pacienteSeleccionado?.obraSocialId]);
+  }, [isEditMode, obraSocialDerivada]);
 
   // Paciente elegido sin obra social asignada (obraSocialId: null): el alta queda bloqueada — no
   // hay nada que derivar, y no se ofrece un selector de reemplazo (ver comentario arriba). Solo
   // aplica en alta: en edición el presupuesto ya tiene una obra social persistida.
-  const bloqueadoSinObraSocial = !isEditMode && pacienteSeleccionado !== undefined && pacienteSeleccionado.obraSocialId === null;
+  const bloqueadoSinObraSocial = !isEditMode && pacienteSeleccionado !== undefined && obraSocialDerivada === null;
 
   const modo: 'simple' | 'general' | 'por-prestacion' =
     !isEditMode && obraSocialSeleccionada?.modalidadFacturacion === 'por-prestacion'
@@ -303,17 +319,18 @@ export function PresupuestoForm({
   // "Traer de los destinos habituales del paciente" (tasks.md 8.5, design.md D2): copy-on-create,
   // nunca referencia viva — el resultado se mezcla en el estado editable del formulario, no queda
   // ligado al `RecorridoHabitual` de origen.
+  const destinosDelAnio = (recorridosHabituales ?? []).filter((r) => r.anio === anioReferencia);
   const motivoDeshabilitadoTraerDestinos = !pacienteSeleccionado
     ? 'Elegí un paciente para poder traer sus destinos habituales.'
     : recorridosHabitualesLoading
       ? 'Buscando destinos habituales…'
-      : recorridosHabituales === null || recorridosHabituales.length === 0
-        ? 'Este paciente no tiene destinos habituales cargados.'
+      : destinosDelAnio.length === 0
+        ? `Este paciente no tiene destinos habituales cargados para ${anioReferencia}.`
         : null;
 
   function handleTraerDestinosHabituales() {
-    if (!pacienteSeleccionado || !recorridosHabituales || recorridosHabituales.length === 0) return;
-    const parcial = construirDatosTrasladoDesdeRecorridos(recorridosHabituales, pacienteSeleccionado.direcciones);
+    if (!pacienteSeleccionado || destinosDelAnio.length === 0) return;
+    const parcial = construirDatosTrasladoDesdeRecorridos(destinosDelAnio, pacienteSeleccionado.direcciones);
     setDatosTraslado(parcial);
   }
 
@@ -425,9 +442,13 @@ export function PresupuestoForm({
           <span className={labelClasses}>Obra social</span>
           {!pacienteSeleccionado ? (
             <p className="m-0 font-body text-[13px] text-muted">Elegí un paciente para ver su obra social.</p>
-          ) : pacienteSeleccionado.obraSocialId === null ? (
+          ) : !isEditMode && obraSocialDerivada === null ? (
             <EmptyState
-              message="Este paciente no tiene obra social asignada. Asignala en la ficha del paciente antes de crear un presupuesto."
+              message={
+                coberturasPaciente.length > 0
+                  ? `Este paciente no tiene obra social vigente el ${fechaReferencia.split('-').reverse().join('/')}. Cargala en la ficha del paciente (Datos por año) antes de crear el presupuesto.`
+                  : 'Este paciente no tiene obra social asignada. Asignala en la ficha del paciente antes de crear un presupuesto.'
+              }
               action={
                 <a href="/pacientes" className="font-body text-[13px] font-semibold text-primary">
                   Ir a la ficha del paciente

@@ -129,6 +129,16 @@ real). Los puntos marcados como "cartel en UI" ya están señalizados con `Aviso
 pantallas correspondientes (Obras Sociales, Vehículos); el resto no tiene pantalla propia todavía,
 así que queda anotado acá hasta que se construya esa feature.
 
+- **Datos del paciente por año** — reunión con Andrea (2026-10-07), change
+  `datos-paciente-por-anio`: el docx no tiene año en Prestaciones ni en Recorridos. Se agregó
+  `anio` a `pacientes.prestaciones` y `pacientes.recorridos` (lo existente quedó en 2026; "X 2027"
+  pasó a "X" con año 2027). Datos fijos (nombre, DNI, CUIL, nacimiento), diagnóstico, CUD,
+  direcciones, accesorios y personas a cargo siguen siendo únicos del paciente. La obra social y
+  el afiliado sí usan la estructura del docx ("Cobertura del Paciente" con desde/hasta), ahora con
+  períodos reales sin solapes (trigger 45601). La factura sale con la obra social del presupuesto.
+  Cartel en UI: `AvisoModeloDatos` en la sección "Datos por año" de la ficha. **Pendiente de
+  confirmar** con quien mantiene el docx.
+
 - **Tipo de transporte y agencia de remis en Recorrido** — reunión con Andrea (2026-10-07), change
   `viajes-tercerizados-hoja-de-ruta`: el docx **no modela** viajes tercerizados (Uber/remis) — su
   "Historial de Recorridos" liga cada viaje a un Vehículo. Se agregaron `tipo_transporte` y

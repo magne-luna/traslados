@@ -4,6 +4,7 @@ import { Field, Input } from '../../design-system/form';
 import { Table, Td, Th, Tr } from '../../design-system/table';
 import type { GastoVehiculo } from '../../shared/types/vehiculo';
 import { validateGastoForm, type GastoFormErrors } from './validateGastoForm';
+import { formatearFechaIso, parsearFechaIso } from '../../shared/lib/fechas';
 
 export interface NuevoGastoInput {
   fecha: string;
@@ -23,11 +24,11 @@ function formatoMonto(monto: number): string {
 }
 
 function formatoFecha(fechaIso: string): string {
-  return new Date(fechaIso).toLocaleDateString('es-AR');
+  return formatearFechaIso(fechaIso);
 }
 
 function esDelMismoMes(fechaIso: string, ahora: Date): boolean {
-  const fecha = new Date(fechaIso);
+  const fecha = parsearFechaIso(fechaIso);
   return fecha.getFullYear() === ahora.getFullYear() && fecha.getMonth() === ahora.getMonth();
 }
 

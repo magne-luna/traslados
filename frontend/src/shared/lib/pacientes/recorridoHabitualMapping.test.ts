@@ -24,6 +24,7 @@ function nuevoRecorridoMinimo(): NuevoRecorridoHabitual {
     direccionFinalId: 'd-2',
     diaSemana: 'lunes',
     hora: '08:30',
+    anio: 2026,
   };
 }
 
@@ -38,6 +39,7 @@ describe('parseRecorridoHabitualRow', () => {
       direccionFinalId: 'd-2',
       diaSemana: 'lunes',
       hora: '08:30',
+      anio: new Date().getFullYear(),
     });
   });
 
@@ -75,6 +77,7 @@ describe('parseRecorridoHabitualRow', () => {
       direccionFinalId: '',
       diaSemana: 'lunes',
       hora: '',
+      anio: new Date().getFullYear(),
     });
   });
 });
@@ -87,6 +90,27 @@ describe('toCrearRecorridoHabitualPayload', () => {
       id_dir_final: 'd-2',
       dia_semana: 'lunes',
       hora: '08:30',
+      anio: 2026,
     });
+  });
+});
+
+// datos-paciente-por-anio, tasks.md 4.1.
+describe('recorridoHabitualMapping — año', () => {
+  it('lee anio de la fila; sin anio → año en curso', () => {
+    expect(parseRecorridoHabitualRow({ id: 'r', anio: 2027 }).anio).toBe(2027);
+    expect(parseRecorridoHabitualRow({ id: 'r' }).anio).toBe(new Date().getFullYear());
+  });
+
+  it('el alta manda anio', () => {
+    const payload = toCrearRecorridoHabitualPayload({
+      pacienteId: 'pac',
+      direccionInicialId: 'a',
+      direccionFinalId: 'b',
+      diaSemana: 'lunes',
+      hora: '08:00',
+      anio: 2027,
+    });
+    expect(payload.anio).toBe(2027);
   });
 });

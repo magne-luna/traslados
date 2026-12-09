@@ -15,7 +15,7 @@ describe('construirDatosTrasladoDesdeRecorridos (tasks.md 8.5, design.md D2)', (
 
   it('un solo recorrido (solo ida): copia origen/destino/horario de entrada, sin vuelta', () => {
     const recorridos: RecorridoHabitual[] = [
-      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00' },
+      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00', anio: 2026 },
     ];
 
     const resultado = construirDatosTrasladoDesdeRecorridos(recorridos, direcciones);
@@ -30,8 +30,8 @@ describe('construirDatosTrasladoDesdeRecorridos (tasks.md 8.5, design.md D2)', (
 
   it('ida y vuelta exacta (mismo par de direcciones invertido): completa el tramo de vuelta', () => {
     const recorridos: RecorridoHabitual[] = [
-      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00' },
-      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-escuela', direccionFinalId: 'dir-casa', diaSemana: 'lunes', hora: '16:30' },
+      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00', anio: 2026 },
+      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-escuela', direccionFinalId: 'dir-casa', diaSemana: 'lunes', hora: '16:30', anio: 2026 },
     ];
 
     const resultado = construirDatosTrasladoDesdeRecorridos(recorridos, direcciones);
@@ -49,9 +49,9 @@ describe('construirDatosTrasladoDesdeRecorridos (tasks.md 8.5, design.md D2)', (
 
   it('varios días de la semana: diasSemana es la unión ordenada, no solo el día del tramo de ida', () => {
     const recorridos: RecorridoHabitual[] = [
-      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'miercoles', hora: '08:00' },
-      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00' },
-      { id: 'r3', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'viernes', hora: '08:00' },
+      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'miercoles', hora: '08:00', anio: 2026 },
+      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00', anio: 2026 },
+      { id: 'r3', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'viernes', hora: '08:00', anio: 2026 },
     ];
 
     const resultado = construirDatosTrasladoDesdeRecorridos(recorridos, direcciones);
@@ -62,8 +62,8 @@ describe('construirDatosTrasladoDesdeRecorridos (tasks.md 8.5, design.md D2)', (
   it('dos recorridos que NO son el camino inverso exacto: no inventa un tramo de vuelta', () => {
     const otraDireccion: Direccion = { id: 'dir-terapia', tipo: 'terapia', calle: 'Rivadavia 789', localidad: 'Quilmes' };
     const recorridos: RecorridoHabitual[] = [
-      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00' },
-      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-escuela', direccionFinalId: 'dir-terapia', diaSemana: 'lunes', hora: '14:00' },
+      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-casa', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00', anio: 2026 },
+      { id: 'r2', pacienteId: 'p1', direccionInicialId: 'dir-escuela', direccionFinalId: 'dir-terapia', diaSemana: 'lunes', hora: '14:00', anio: 2026 },
     ];
 
     const resultado = construirDatosTrasladoDesdeRecorridos(recorridos, [...direcciones, otraDireccion]);
@@ -75,7 +75,7 @@ describe('construirDatosTrasladoDesdeRecorridos (tasks.md 8.5, design.md D2)', (
 
   it('direccionId sin correspondencia en el catálogo del paciente: usa el fallback "Dirección desconocida", sin lanzar', () => {
     const recorridos: RecorridoHabitual[] = [
-      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-borrada', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00' },
+      { id: 'r1', pacienteId: 'p1', direccionInicialId: 'dir-borrada', direccionFinalId: 'dir-escuela', diaSemana: 'lunes', hora: '08:00', anio: 2026 },
     ];
 
     const resultado = construirDatosTrasladoDesdeRecorridos(recorridos, direcciones);

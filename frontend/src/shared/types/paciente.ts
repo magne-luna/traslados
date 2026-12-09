@@ -74,6 +74,26 @@ export interface PersonaACargo {
   telefonoAlternativo?: string;
 }
 
+/**
+ * Cobertura del paciente por período (datos-paciente-por-anio D3, `obra_social.coberturas_paciente`,
+ * como el docx "Cobertura del Paciente"): obra social + nº de afiliado vigentes entre `fechaDesde`
+ * y `fechaHasta` (ausente = abierta). Dos coberturas del mismo paciente no se superponen (trigger
+ * en la base, `validarSolapeCoberturas` en el cliente). Un cambio de obra social a mitad de año =
+ * cerrar la vigente y abrir otra.
+ */
+export interface Cobertura {
+  id: string;
+  obraSocialId: string;
+  numeroAfiliado: string;
+  /** ISO `YYYY-MM-DD`. */
+  fechaDesde: string;
+  /** ISO `YYYY-MM-DD`; ausente = vigente sin fecha de fin. */
+  fechaHasta?: string;
+}
+
+/** Cobertura todavía sin persistir (alta desde la ficha). */
+export type NuevaCobertura = Omit<Cobertura, 'id'>;
+
 export interface Paciente {
   id: string;
   apellido: string;
@@ -119,6 +139,12 @@ export interface Paciente {
    */
   prestaciones?: Prestacion[];
   /**
+   * Coberturas por período (datos-paciente-por-anio D3). Opcional por el mismo motivo que
+   * `prestaciones`; el repository real siempre la completa. `obraSocialId` sigue siendo la "obra
+   * social actual" (la de la cobertura vigente hoy), para listados y filtros.
+   */
+  coberturas?: Cobertura[];
+  /**
    * Baja lógica (reunión con Andrea, 2026-10-07): un paciente nunca se borra, se inactiva — los
    * presupuestos y facturas ya emitidos siguen apuntando a él. Inactivo = fuera del listado por
    * defecto y de los selectores de altas nuevas. Opcional por el mismo motivo que `prestaciones`
@@ -151,7 +177,7 @@ export interface Paciente {
  */
 export type PacienteResumen = Pick<
   Paciente,
-  'id' | 'nombre' | 'apellido' | 'obraSocialId' | 'cud' | 'direcciones' | 'accesorioMovilidad' | 'prestaciones' | 'activo'
+  'id' | 'nombre' | 'apellido' | 'obraSocialId' | 'cud' | 'direcciones' | 'accesorioMovilidad' | 'prestaciones' | 'activo' | 'coberturas'
 >;
 
 /** Payload de alta: todo lo de Paciente salvo el id, que asigna el repository. */

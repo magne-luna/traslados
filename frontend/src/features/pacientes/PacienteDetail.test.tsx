@@ -369,7 +369,7 @@ describe('PacienteDetail', () => {
     expect(screen.queryByText(/accesorio de movilidad.*acá admite uno solo/i)).not.toBeInTheDocument();
   });
 
-  it('el cartel de modelo de datos de Paciente sigue avisando lo que queda sin resolver: numeroAfiliado sin historial de coberturas (triangulación)', () => {
+  it('datos-paciente-por-anio (6.7): el cartel viejo de "sin historial de coberturas" se reemplaza por el de datos por año', () => {
     renderConQuery(
       <PacienteDetail
         paciente={basePaciente}
@@ -383,7 +383,9 @@ describe('PacienteDetail', () => {
       />,
     );
 
-    expect(screen.getByText(/no hay historial de coberturas/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no hay historial de coberturas/i)).not.toBeInTheDocument();
+    const notas = screen.getAllByRole('note').map((n) => n.textContent ?? '');
+    expect(notas.some((t) => /por año/i.test(t) && /Cobertura del\s+Paciente/.test(t))).toBe(true);
   });
 
   it('ya no hay cartel de modelo de datos en Personas a Cargo: la única discrepancia (teléfono) está resuelta', () => {
@@ -896,23 +898,23 @@ describe('PacienteDetail — sección Catálogo de prestaciones (tasks.md 4.4)',
       />,
     );
 
-    const tituloPrestaciones = await screen.findByRole('heading', { name: /catálogo de prestaciones/i });
+    const tituloPrestaciones = await screen.findByRole('heading', { name: /datos por año/i });
     const seccionPrestaciones = tituloPrestaciones.closest('section');
-    if (!seccionPrestaciones) throw new Error('No se encontró la <section> de "Catálogo de prestaciones"');
+    if (!seccionPrestaciones) throw new Error('No se encontró la <section> de "Datos por año"');
 
     await user.type(within(seccionPrestaciones).getByLabelText(/nombre de la prestación/i), 'Kinesiología');
     await user.click(within(seccionPrestaciones).getByRole('button', { name: /agregar prestación/i }));
 
     expect(actualizar).toHaveBeenCalledWith(
       'paciente-martina',
-      { prestaciones: [expect.objectContaining({ pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true })] },
+      { prestaciones: [expect.objectContaining({ pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: new Date().getFullYear() })] },
     );
   });
 
   it('sin permiso de escritura, la sección de prestaciones queda de solo lectura, pero las prestaciones cargadas siguen legibles', () => {
     const conPrestacion: Paciente = {
       ...basePaciente,
-      prestaciones: [{ id: 'prest-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true } satisfies Prestacion],
+      prestaciones: [{ id: 'prest-1', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: new Date().getFullYear() } satisfies Prestacion],
     };
 
     renderConQuery(

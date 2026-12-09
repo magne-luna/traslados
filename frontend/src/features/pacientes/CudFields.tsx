@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Button, InlineIcon } from '../../design-system/components';
 import { iconCalendario, iconTacho } from '../../design-system/icons';
 import type { Cud } from '../../shared/types/paciente';
+import { formatearFechaIso } from '../../shared/lib/fechas';
 
 interface CudFieldsProps {
   value: Cud | null;
@@ -16,11 +17,6 @@ const numeroFieldClasses =
 const labelClasses = 'font-body text-[12px] font-semibold text-muted';
 const headerClasses = 'bg-info px-lg py-sm';
 const headerTextClasses = 'font-heading text-[12px] font-bold tracking-wide text-white uppercase';
-
-function formatearFecha(fechaIso: string): string {
-  if (!fechaIso) return '—';
-  return new Date(fechaIso).toLocaleDateString('es-AR');
-}
 
 // Sub-formulario del CUD (tasks.md 6.4, RF-104): solo lectura por default (decisión del
 // usuario, formato inspirado en el CUD real — franja de color arriba, número+vencimiento
@@ -73,7 +69,7 @@ export function CudFields({ value, onChange }: CudFieldsProps) {
               <span className={labelClasses}>Fecha de vencimiento</span>
               <span className="flex items-center gap-xs font-body text-[13px] font-semibold text-ink">
                 <InlineIcon>{iconCalendario}</InlineIcon>
-                {formatearFecha(value.fechaVencimiento)}
+                {formatearFechaIso(value.fechaVencimiento, '—')}
               </span>
             </div>
           </div>
@@ -82,7 +78,7 @@ export function CudFields({ value, onChange }: CudFieldsProps) {
             <span className={labelClasses}>Fecha de emisión</span>
             <span className="flex items-center gap-xs font-body text-[13px] font-semibold text-ink">
               <InlineIcon>{iconCalendario}</InlineIcon>
-              {formatearFecha(value.fechaEmision)}
+              {formatearFechaIso(value.fechaEmision, '—')}
             </span>
           </div>
 

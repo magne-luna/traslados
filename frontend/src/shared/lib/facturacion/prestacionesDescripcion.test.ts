@@ -25,8 +25,8 @@ const paciente: Paciente = {
   personasACargo: [],
   amparoJudicial: false,
   prestaciones: [
-    { id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true },
-    { id: 'prest-fono', pacienteId: 'paciente-martina', nombre: 'Fonoaudiología', activa: true },
+    { id: 'prest-kine', pacienteId: 'paciente-martina', nombre: 'Kinesiología', activa: true, anio: 2026 },
+    { id: 'prest-fono', pacienteId: 'paciente-martina', nombre: 'Fonoaudiología', activa: true, anio: 2026 },
   ],
 };
 

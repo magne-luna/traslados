@@ -7,7 +7,7 @@ import type { ObraSocialRepository } from '../../shared/lib/obrasSociales/ObraSo
 import type { RecorridoHabitualRepository } from '../../shared/lib/pacientes/RecorridoHabitualRepository';
 import type { RequisitosActividadRepository } from '../../shared/lib/requisitosActividad/RequisitosActividadRepository';
 import type { ObraSocial } from '../../shared/types/obraSocial';
-import type { ActualizacionPaciente, Cud, Direccion, NuevoPaciente, Paciente, PersonaACargo } from '../../shared/types/paciente';
+import type { ActualizacionPaciente, Cobertura, Cud, Direccion, NuevoPaciente, Paciente, PersonaACargo } from '../../shared/types/paciente';
 import type { Prestacion } from '../../shared/types/prestacion';
 import { CUD_CHIP_KIND, CUD_CHIP_LABEL } from '../../shared/lib/pacientes/cudCopy';
 import { estadoCud } from '../../shared/lib/pacientes/estadoCud';
@@ -17,8 +17,7 @@ import { PacienteDocumentos } from './PacienteDocumentos';
 import { PacienteForm, type PacienteFormValues } from './PacienteForm';
 import { nombreCompleto, PacienteResumen } from './PacienteResumen';
 import { PersonasACargoEditor } from './PersonasACargoEditor';
-import { PrestacionesEditor } from './PrestacionesEditor';
-import { RecorridosHabitualesEditor } from './RecorridosHabitualesEditor';
+import { PacienteCarpetasAnio } from './PacienteCarpetasAnio';
 
 interface PacienteDetailProps {
   /** null = alta de un paciente nuevo; el resto de las secciones solo aplica en edición. */
@@ -110,7 +109,9 @@ export function PacienteDetail({
         });
         onCreated(creado);
       } else {
-        await actualizar(paciente.id, values);
+        // En edición la obra social y el afiliado se manejan por período en "Datos por año".
+        const { obraSocialId: _os, numeroAfiliado: _afiliado, ...datosGenerales } = values;
+        await actualizar(paciente.id, datosGenerales);
         setEditing(false);
       }
     } catch (err) {
@@ -164,6 +165,16 @@ export function PacienteDetail({
     }
   }
 
+  async function handleCoberturasChange(coberturas: Cobertura[]) {
+    if (paciente === null) return;
+    setSectionError(null);
+    try {
+      await actualizar(paciente.id, { coberturas });
+    } catch (err) {
+      setSectionError(toErrorMessage(err));
+    }
+  }
+
   const estado = paciente?.cud ? estadoCud(paciente.cud, new Date()) : null;
 
   return (
@@ -205,18 +216,13 @@ export function PacienteDetail({
             }
             obrasSociales={obrasSociales}
             onSubmit={handleSubmitGeneral}
+            mostrarCobertura={paciente === null}
             onCancel={paciente ? () => setEditing(false) : onBack}
             submitting={submitting}
             submitError={submitError}
           />
         )}
       </Section>
-
-      <AvisoModeloDatos>
-        El número de afiliado acá es un valor único y actual; en el docx vive en "Cobertura del
-        Paciente", una entidad histórica (N coberturas por paciente, con fecha desde/hasta) — acá no
-        hay historial de coberturas ni de obras sociales anteriores.
-      </AvisoModeloDatos>
 
       {/* tasks.md 5.1 (integracion-pacientes), design.md D9 #7/#8/#10: cartel agrupado — campos
           que se ven en pantalla pero no persisten limpio contra pacientes.paciente/clinicos.
@@ -284,39 +290,15 @@ export function PacienteDetail({
             />
           </Section>
 
-          {recorridoHabitualRepository && (
-            <Section label="Traslados" title="Destinos habituales">
-              <AvisoModeloDatos>
-                El docx modela "Recorridos" como entidad aparte de "Direcciones": día de la semana y
-                hora habituales (escuela, terapias, CET) entre dos direcciones de este mismo
-                catálogo. Sin vehículo ni conductor asociado — no confundir con el recorrido
-                operativo del día de una hoja de ruta.
-              </AvisoModeloDatos>
-              <RecorridosHabitualesEditor
-                pacienteId={paciente.id}
-                direcciones={paciente.direcciones}
-                repository={recorridoHabitualRepository}
-              />
-            </Section>
-          )}
-
-          <Section label="Prestaciones" title="Catálogo de prestaciones">
-            {/* presupuesto-prestaciones (design.md D1, tasks.md Fase 4 — PR 1 de la serie
-                encadenada): catálogo nuevo, sin equivalente en el docx (§Discrepancias, entrada
-                nueva pendiente de D5 hasta PR 2). Se agrega para que un presupuesto (PR 2) pueda
-                asociarse a UNA prestación puntual cuando la obra social factura "por-prestación". */}
-            <AvisoModeloDatos>
-              Catálogo nuevo, sin equivalente en el docx: cada prestación pertenece a{' '}
-              <strong>este paciente</strong> (no es un catálogo global). Sirve para asociar un
-              presupuesto a una prestación puntual cuando la obra social factura por prestación —
-              ver `knowledge-base/04_modelo_de_datos.md` §Discrepancias.
-            </AvisoModeloDatos>
-            <PrestacionesEditor
-              pacienteId={paciente.id}
-              prestaciones={paciente.prestaciones ?? []}
-              onChange={handlePrestacionesChange}
-            />
-          </Section>
+          {/* datos-paciente-por-anio: obra social/afiliado, destinos habituales y prestaciones
+              viven por año ("carpetas"). */}
+          <PacienteCarpetasAnio
+            paciente={paciente}
+            obrasSociales={obrasSociales}
+            recorridoHabitualRepository={recorridoHabitualRepository}
+            onPrestacionesChange={handlePrestacionesChange}
+            onCoberturasChange={handleCoberturasChange}
+          />
 
           <Section label="Documentación" title="Checklist documental">
             {/* documentos-checklist-por-actividad (tasks.md 8.5, design.md Checkpoint (h)): la

@@ -1518,6 +1518,23 @@ y a `datos-paciente-por-anio` (`pacientes.paciente_anio` → `pacientes`).
 
 ## Fixes directos fuera del roadmap C-NN
 
+### Datos del paciente por año (2026-11-25)
+
+Change `openspec/changes/datos-paciente-por-anio/`. La ficha del paciente tiene "carpetas" por año
+(pestañas): obra social y afiliado por período, destinos habituales y prestaciones de cada año, y
+"Copiar desde <año anterior>". Presupuesto y hoja de ruta usan los datos del año que corresponde.
+
+- Governance **HIGH**: datos de salud de menores + facturación + esquema.
+- Migraciones (**las aplica Enzo**, `supabase db push`): `20261125130000_pacientes_anio_prestaciones_recorridos.sql`
+  y `20261125140000_coberturas_periodo.sql`. Después: `supabase functions deploy facturar`.
+  **Orden: migraciones → facturar → frontend.**
+- `facturar`: obra social del presupuesto (no la actual del paciente) y afiliado vigente en la
+  fecha de la factura; si no hay vigente, el más reciente (no bloquea facturas 2025 en cobro).
+- Decisiones DA-1…DA-9 en `design.md` (diagnóstico único, lo cargado → 2026, renombrado, etc.).
+- **⚠️ Discrepancia con Traslados-Modelo-Datos.docx**: `anio` en Prestaciones y Recorridos no está
+  en el docx. Detalle en `knowledge-base/04_modelo_de_datos.md` §Discrepancias; cartel
+  `AvisoModeloDatos` en la ficha. Pendiente de confirmar.
+
 ### Viajes tercerizados en la hoja de ruta (2026-11-25)
 
 Change `openspec/changes/viajes-tercerizados-hoja-de-ruta/` (RN-HR-05). Cada recorrido de la hoja de

@@ -11,7 +11,7 @@ import { parseRecorridoHabitualRow, toCrearRecorridoHabitualPayload } from './re
 // del lado cliente, aunque la pantalla viva en Pacientes) — este repository nunca consulta
 // `modulos.*` directamente, solo hace el CRUD y confía en que la RLS ya filtra/rechaza.
 
-const SELECT_RECORRIDO = 'id, paciente_id, id_dir_inicial, id_dir_final, dia_semana, hora';
+const SELECT_RECORRIDO = 'id, paciente_id, id_dir_inicial, id_dir_final, dia_semana, hora, anio';
 
 async function listarRecorridosHabituales(pacienteId: string): Promise<RecorridoHabitual[]> {
   const { data, error } = await supabase

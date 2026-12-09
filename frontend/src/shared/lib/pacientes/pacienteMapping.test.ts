@@ -485,7 +485,7 @@ function buildRowCompleto() {
     direcciones: [{ id: 'd-1', calle: 'San Martín', numero: '123', tipo_lugar: 'domicilio', localidad: 'CABA' }],
     accesorios_pacientes: [{ accesorios: { tipo: 'andador' } }],
     prestaciones: [
-      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true },
+      { id: 'prest-1', paciente_id: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true, anio: 2026 },
     ],
   };
 }
@@ -516,8 +516,9 @@ describe('ensamblarPaciente', () => {
       amparoJudicial: false,
       amparoJudicialAclaracion: undefined,
       prestaciones: [
-        { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true },
+        { id: 'prest-1', pacienteId: 'p-1', nombre: 'Kinesiología', descripcion: 'Sesión semanal', activa: true, anio: 2026 },
       ],
+      coberturas: [],
       activo: true,
     });
   });

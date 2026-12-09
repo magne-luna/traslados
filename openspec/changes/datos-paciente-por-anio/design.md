@@ -170,6 +170,24 @@ en la ficha. Se reemplaza el aviso actual "acá no hay historial de coberturas" 
 - **DA-9 Presupuesto que cruza años** (vigencia 2026-07 a 2027-06). Propuesta: el año lo define
   `vigenciaDesde`. ¿Existe ese caso o las vigencias son siempre dentro del año calendario?
 
+## Decisiones tomadas (Enzo, 2026-11-25)
+
+| DA | Decisión |
+|----|----------|
+| DA-1 | **Referencia viva**: sin snapshot de nombre de prestación ni afiliado en el presupuesto. |
+| DA-2 | **Diagnóstico único editable** (sin año). Se sigue con la alternativa A. |
+| DA-3 | Alcanza con coberturas con fechas; **sin aviso extra** si la vigencia cruza un cambio. |
+| DA-4 | **Direcciones comunes** a todos los años (D2). |
+| DA-5 | Lo ya cargado → **2026**. |
+| DA-6 | **Renombrar**: "Hidroterapia 2027" → "Hidroterapia" con `anio = 2027`. |
+| DA-7 | **CUD único editable**, sin año. |
+| DA-8 | Años visibles = con datos + actual + siguiente. |
+| DA-9 | El año del presupuesto lo define `vigenciaDesde` (fallback `fechaEmision`). |
+
+0.2 (SELECT de diagnóstico): el CLI no tiene permiso de consulta (403 en `db query --linked`).
+Las migraciones se escriben idempotentes y normalizan todos los casos; el diagnóstico queda en
+`docs/PENDIENTE-ENZO.md` para correrlo en el SQL editor antes del `db push`.
+
 ## Risks / Trade-offs
 
 - [Prestaciones duplicadas por año] → mismo nombre en dos años = dos filas; aceptado (ya es el

@@ -1,4 +1,5 @@
 import { KM_ALERTA_INTERMEDIA, KM_SERVICE, MESES_SERVICE } from './constantes';
+import { parsearFechaIso } from '../fechas';
 
 export type EstadoServicePreventivo = 'ok' | 'alerta-intermedia' | 'vencido';
 
@@ -30,7 +31,7 @@ export function estadoServicePreventivo({
   ahora,
 }: EstadoServicePreventivoInput): EstadoServicePreventivo {
   const kmDesdeService = kilometraje - kilometrajeUltimoService;
-  const mesesDesdeService = mesesTranscurridos(new Date(fechaUltimoService), ahora);
+  const mesesDesdeService = mesesTranscurridos(parsearFechaIso(fechaUltimoService), ahora);
 
   if (kmDesdeService >= KM_SERVICE || mesesDesdeService >= MESES_SERVICE) {
     return 'vencido';
