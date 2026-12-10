@@ -9,6 +9,7 @@ import type { Vehiculo } from '../../shared/types/vehiculo';
 import { labelAccesorio } from '../../shared/lib/accesorios/IconoAccesorio';
 import { ordenarVehiculos } from '../../shared/lib/vehiculos/ordenarVehiculos';
 import { ESTADO_TEXT_CLASS, HABILITACION_COPY, SERVICE_COPY, TIPO_HABILITACION_LABELS } from './mantenimientoCopy';
+import { MostrarInactivos } from '../../shared/components/BajaLogicaControl';
 
 interface VehiculosListProps {
   vehiculos: Vehiculo[];
@@ -36,17 +37,25 @@ function totalGastos(vehiculo: Vehiculo): number {
 // movilidad compatibles (RN-VE-01) y gastos acumulados — mismo criterio que ObrasSocialesList.
 export function VehiculosList({ vehiculos, loading, error, onSelect, onCreateNew, ahora = new Date() }: VehiculosListProps) {
   const [busqueda, setBusqueda] = useState('');
+  // Por defecto solo habilitados (eliminacion-definitiva-y-filtro-vehiculos): el tilde suma los
+  // fuera de servicio. Estado local, no persiste — mismo criterio que la búsqueda.
+  const [mostrarFueraDeServicio, setMostrarFueraDeServicio] = useState(false);
+
+  const visibles = useMemo(
+    () => (mostrarFueraDeServicio ? vehiculos : vehiculos.filter((vehiculo) => vehiculo.estado !== 'fuera-de-servicio')),
+    [mostrarFueraDeServicio, vehiculos],
+  );
 
   const filtrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
     const coincidentes = termino
-      ? vehiculos.filter(
+      ? visibles.filter(
           (vehiculo) =>
             vehiculo.patente.toLowerCase().includes(termino) || vehiculo.modelo.toLowerCase().includes(termino),
         )
-      : vehiculos;
+      : visibles;
     return ordenarVehiculos(coincidentes);
-  }, [busqueda, vehiculos]);
+  }, [busqueda, visibles]);
 
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
@@ -66,6 +75,10 @@ export function VehiculosList({ vehiculos, loading, error, onSelect, onCreateNew
         />
       )}
 
+      {vehiculos.length > 0 && (
+        <MostrarInactivos label="Mostrar fuera de servicio" checked={mostrarFueraDeServicio} onChange={setMostrarFueraDeServicio} />
+      )}
+
       {error && <Alert tone="danger">{error}</Alert>}
 
       {loading ? (
@@ -79,6 +92,8 @@ export function VehiculosList({ vehiculos, loading, error, onSelect, onCreateNew
             </Button>
           }
         />
+      ) : visibles.length === 0 ? (
+        <p className="font-body text-sm text-muted">No hay vehículos habilitados.</p>
       ) : filtrados.length === 0 ? (
         <p className="font-body text-sm text-muted">Ningún vehículo coincide con "{busqueda}".</p>
       ) : (

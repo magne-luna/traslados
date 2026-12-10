@@ -114,6 +114,7 @@ function buildProps() {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
   const obraSocialRepository: ObraSocialRepository = {
     list: vi.fn().mockResolvedValue([]),
@@ -121,6 +122,7 @@ function buildProps() {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
   const presupuestoRepository: PresupuestoRepository = {
     list: vi.fn().mockResolvedValue([]),

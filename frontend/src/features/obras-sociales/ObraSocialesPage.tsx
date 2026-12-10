@@ -58,6 +58,8 @@ export function ObraSocialesPage() {
           actualizar={actualizarYSincronizarVista}
           onCreated={(creada) => setView({ kind: 'detail', obraSocial: creada })}
           onBack={() => setView({ kind: 'list' })}
+          eliminar={listado.eliminar}
+          onEliminado={() => setView({ kind: 'list' })}
         />
       </>
     );

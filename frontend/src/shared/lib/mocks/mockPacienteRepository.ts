@@ -131,4 +131,12 @@ export const mockPacienteRepository: PacienteRepository = {
     writeStore(next);
     return withLatency(actualizado);
   },
+  /** Eliminación definitiva: el mock no tiene historial (presupuestos/facturas/hojas de ruta),
+   * así que siempre borra. */
+  async remove(id) {
+    const items = readStore();
+    if (!items.some((item) => item.id === id)) throw new Error('No se pudo eliminar: no existe.');
+    writeStore(items.filter((item) => item.id !== id));
+    return withLatency({ archivosHuerfanos: 0 });
+  },
 };

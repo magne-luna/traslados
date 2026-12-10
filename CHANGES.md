@@ -1568,6 +1568,21 @@ nunca se borran. Conductores y vehículos reusan su `estado` ("fuera de servicio
   en Paciente ni ObraSocial. Detalle en `knowledge-base/04_modelo_de_datos.md` §Discrepancias;
   cartel `AvisoModeloDatos` en `BajaLogicaControl`. Pendiente de confirmar.
 
+
+### Eliminación definitiva y filtro de vehículos (2026-12-10)
+
+Pedido de Andrea: poder eliminar de verdad pacientes, obras sociales, vehículos y conductores, no
+solo darlos de baja; y que el listado de vehículos muestre solo los habilitados por defecto.
+Change `openspec/changes/eliminacion-definitiva-y-filtro-vehiculos/`. Regla: RN-GL-04.
+
+- Migración: `supabase/migrations/20261210120000_eliminacion_definitiva.sql`. Cuatro RPC
+  `eliminar_<entidad>(p_id)` SECURITY INVOKER: bloquean si hay historial (error `tiene_historial`
+  con los conteos) y, si no, borran y devuelven las claves de Storage. No toca tablas ni FK.
+- Frontend: `remove(id)` en los 4 repositorios (lógica común en `shared/lib/eliminacion/`),
+  `EliminarEntidadControl` al pie de cada ficha y tilde "Mostrar fuera de servicio" en
+  `VehiculosList`.
+- La baja lógica sigue existiendo. Sin discrepancia nueva con el docx (no hay campos nuevos).
+
 ---
 
 ## ⚠️ Checklist de seguridad — antes de lanzar a producción

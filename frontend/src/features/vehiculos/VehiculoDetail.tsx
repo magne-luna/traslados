@@ -22,6 +22,8 @@ import type { NuevoMantenimientoInput } from './toMantenimientoRegistro';
 import { VehiculoDocumentos } from './VehiculoDocumentos';
 import { VehiculoForm, type VehiculoFormValues } from './VehiculoForm';
 import { VehiculoMantenimiento } from './VehiculoMantenimiento';
+import { EliminarEntidadControl } from '../../shared/components/EliminarEntidadControl';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 interface VehiculoDetailProps {
   /** null = alta de un vehículo nuevo; el resto de las secciones solo aplica en edición. */
@@ -30,7 +32,10 @@ interface VehiculoDetailProps {
   actualizar: (id: string, data: ActualizacionVehiculo) => Promise<Vehiculo>;
   documentoRepository: DocumentoRepository;
   onCreated: (vehiculo: Vehiculo) => void;
-  onBack: () => void;
+  onBack: () => void;  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Sin este prop no se
+   * ofrece el botón. */
+  eliminar?: (id: string) => Promise<ResultadoEliminacion>;
+  onEliminado?: () => void;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -42,7 +47,7 @@ function toErrorMessage(err: unknown): string {
 // (crear/actualizar), con manejo de error visible y sin loading infinito. Mantenimiento, gastos
 // y documentos solo aplican una vez que el vehículo existe (tiene id) — mismo criterio que
 // ObraSocialDetail (FE-2).
-export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepository, onCreated, onBack }: VehiculoDetailProps) {
+export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepository, onCreated, onBack, eliminar, onEliminado }: VehiculoDetailProps) {
   // Sin resumen posible en alta (vehiculo null): el form arranca visible directamente. En
   // edición arranca colapsado detrás de "Editar datos" para no mezclar edición con el resto del
   // detalle (mantenimiento/gastos/documentos) — decisión de UX pedida explícitamente.
@@ -279,6 +284,14 @@ export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepositor
             <VehiculoDocumentos vehiculoId={vehiculo.id} repository={documentoRepository} />
           </Section>
         </>
+      )}
+
+      {vehiculo && eliminar && (
+        <EliminarEntidadControl
+          entidad="vehículo"
+          onEliminar={() => eliminar(vehiculo.id)}
+          onEliminado={() => onEliminado?.()}
+        />
       )}
 
       <VolverAlListadoButton onClick={onBack} />

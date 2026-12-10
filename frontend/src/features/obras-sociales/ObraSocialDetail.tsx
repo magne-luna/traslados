@@ -9,6 +9,8 @@ import { DEFAULT_IDENTIFICADOR_ORIGEN } from './origenCampoOptions';
 import { ObraSocialForm, type ObraSocialFormValues } from './ObraSocialForm';
 import { etiquetaCondicionIva } from './condicionIvaOptions';
 import { PlantillaFacturaEditor } from './PlantillaFacturaEditor';
+import { EliminarEntidadControl } from '../../shared/components/EliminarEntidadControl';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 interface ObraSocialDetailProps {
   /** null = alta de una obra social nueva; el resto de las secciones solo aplica en edición. */
@@ -16,7 +18,10 @@ interface ObraSocialDetailProps {
   crear: (data: NuevaObraSocial) => Promise<ObraSocial>;
   actualizar: (id: string, data: ActualizacionObraSocial) => Promise<ObraSocial>;
   onCreated: (obraSocial: ObraSocial) => void;
-  onBack: () => void;
+  onBack: () => void;  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Sin este prop no se
+   * ofrece el botón. */
+  eliminar?: (id: string) => Promise<ResultadoEliminacion>;
+  onEliminado?: () => void;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -28,7 +33,7 @@ function toErrorMessage(err: unknown): string {
 // con manejo de error visible y sin loading infinito. El checklist y la plantilla solo se
 // pueden editar una vez que la obra social existe (tiene id) — una obra social nueva primero
 // se da de alta con los datos generales.
-export function ObraSocialDetail({ obraSocial, crear, actualizar, onCreated, onBack }: ObraSocialDetailProps) {
+export function ObraSocialDetail({ obraSocial, crear, actualizar, onCreated, onBack, eliminar, onEliminado }: ObraSocialDetailProps) {
   // Sin resumen posible en alta (obraSocial null): el form arranca visible directamente. En
   // edición arranca colapsado detrás de "Editar datos" para no mezclar edición con el resto del
   // detalle (checklist/plantilla) — mismo patrón que VehiculoDetail (FE-2 vehiculos-ui).
@@ -206,6 +211,14 @@ export function ObraSocialDetail({ obraSocial, crear, actualizar, onCreated, onB
             <PlantillaFacturaEditor plantilla={obraSocial.plantillaFactura} onChange={handlePlantillaChange} />
           </Section>
         </>
+      )}
+
+      {obraSocial && eliminar && (
+        <EliminarEntidadControl
+          entidad="obra social"
+          onEliminar={() => eliminar(obraSocial.id)}
+          onEliminado={() => onEliminado?.()}
+        />
       )}
 
       <VolverAlListadoButton onClick={onBack} />

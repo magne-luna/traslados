@@ -97,6 +97,7 @@ function buildFakePacienteRepo(): PacienteRepository {
     getById: vi.fn().mockResolvedValue(martina),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 function buildFakeObraSocialRepo(): ObraSocialRepository {
@@ -106,6 +107,7 @@ function buildFakeObraSocialRepo(): ObraSocialRepository {
     getById: vi.fn().mockResolvedValue(osecac),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 function buildFakeRecorridoHabitualRepo(): Pick<RecorridoHabitualRepository, 'list'> {

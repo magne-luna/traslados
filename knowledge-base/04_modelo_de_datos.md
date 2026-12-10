@@ -148,7 +148,10 @@ así que queda anotado acá hasta que se construya esa feature.
 
 - **Baja lógica de Paciente / ObraSocial (`activo`)** — reunión con Andrea (2026-10-07): pacientes
   y obras sociales nunca se borran, se inactivan (presupuestos, facturas y hojas de ruta ya
-  emitidos siguen apuntando a la fila). El docx **no modela** ningún campo de baja/estado activo en
+  emitidos siguen apuntando a la fila).
+  *Actualización 2026-12-10*: Andrea pidió poder también **eliminar definitivamente** lo que no tiene
+  historial (RN-GL-04). La baja lógica convive con eso. No se agregan campos ni tablas: no hay
+  discrepancia nueva con el docx. El docx **no modela** ningún campo de baja/estado activo en
   esas entidades: se agregó `activo boolean NOT NULL DEFAULT true` a `pacientes.paciente` y
   `obra_social.obra_social` (`supabase/migrations/20261014120000_activo_paciente_obra_social.sql`).
   Regla aplicada: el inactivo no aparece en el listado (salvo con "Mostrar inactivos") ni en los

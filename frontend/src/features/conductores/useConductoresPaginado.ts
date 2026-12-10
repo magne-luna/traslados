@@ -4,6 +4,7 @@ import type { ActualizacionConductor, Conductor, NuevoConductor } from '../../sh
 import type { ConductorRepository, FiltrosConductor } from '../../shared/lib/conductores/ConductorRepository';
 import { usePaginaListado, type UsePaginaListadoResult } from '../../shared/lib/paginacion/usePaginaListado';
 import { claves } from '../../shared/lib/query/claves';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 // Tamaño de página fijo, sin selector (checkpoint 0.3 aprobado 2026-08-12).
 const TAMANIO_PAGINA = 20;
@@ -11,6 +12,8 @@ const TAMANIO_PAGINA = 20;
 export interface UseConductoresPaginadoResult extends UsePaginaListadoResult<Conductor> {
   crear: (data: NuevoConductor) => Promise<Conductor>;
   actualizar: (id: string, data: ActualizacionConductor) => Promise<Conductor>;
+  /** Eliminación definitiva; invalida todo el dominio (listado y selectores). */
+  eliminar: (id: string) => Promise<ResultadoEliminacion>;
 }
 
 // Wiring de la pantalla de LISTADO de Conductores contra `listPage` (paginacion-listados, Fase 3,
@@ -61,5 +64,14 @@ export function useConductoresPaginado(repository: ConductorRepository): UseCond
     [repository, invalidarDominio],
   );
 
-  return { ...listado, crear, actualizar };
+  const eliminar = useCallback(
+    async (id: string) => {
+      const resultado = await repository.remove(id);
+      await invalidarDominio();
+      return resultado;
+    },
+    [repository, invalidarDominio],
+  );
+
+  return { ...listado, crear, actualizar, eliminar };
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BajaLogicaControl } from '../../shared/components/BajaLogicaControl';
+import { EliminarEntidadControl } from '../../shared/components/EliminarEntidadControl';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 import { AvisoModeloDatos, AvisoPendienteCliente, Chip, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import type { DocumentoRepository } from '../../shared/lib/documentos/DocumentoRepository';
@@ -37,6 +39,10 @@ interface PacienteDetailProps {
   recorridoHabitualRepository?: RecorridoHabitualRepository;
   onCreated: (paciente: Paciente) => void;
   onBack: () => void;
+  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Sin este prop no se
+   * ofrece el botón. */
+  eliminar?: (id: string) => Promise<ResultadoEliminacion>;
+  onEliminado?: () => void;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -60,6 +66,8 @@ export function PacienteDetail({
   recorridoHabitualRepository,
   onCreated,
   onBack,
+  eliminar,
+  onEliminado,
 }: PacienteDetailProps) {
   // Sin resumen posible en alta (paciente null): el form arranca visible directamente.
   const [editing, setEditing] = useState(paciente === null);
@@ -356,6 +364,14 @@ export function PacienteDetail({
             />
           </Section>
         </>
+      )}
+
+      {paciente && eliminar && (
+        <EliminarEntidadControl
+          entidad="paciente"
+          onEliminar={() => eliminar(paciente.id)}
+          onEliminado={() => onEliminado?.()}
+        />
       )}
 
       <VolverAlListadoButton onClick={onBack} />

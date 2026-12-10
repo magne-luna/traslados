@@ -33,6 +33,7 @@ function buildFakeRepository(): VehiculoRepository {
     getById: vi.fn().mockResolvedValue(etios),
     create: vi.fn(),
     update: vi.fn().mockResolvedValue(etios),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 
@@ -66,6 +67,20 @@ function renderPage(repository: VehiculoRepository) {
 }
 
 describe('VehiculosPage', () => {
+  it('eliminación definitiva: desde el detalle, confirmado, llama a remove y vuelve al listado', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const repository = buildFakeRepository();
+    renderPage(repository);
+
+    await user.click(await screen.findByText('AC123DE'));
+    await user.click(await screen.findByRole('button', { name: 'Eliminar vehículo' }));
+
+    expect(repository.remove).toHaveBeenCalledWith('vehiculo-etios');
+    expect(await screen.findByRole('button', { name: /nuevo vehículo/i })).toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
   it('carga y muestra el listado usando el repository inyectado por context', async () => {
     renderPage(buildFakeRepository());
 

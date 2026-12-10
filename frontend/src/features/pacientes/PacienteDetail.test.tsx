@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderConQuery } from '../../shared/test/queryWrapper';
 import userEvent from '@testing-library/user-event';
@@ -22,6 +22,7 @@ function buildFakeObraSocialRepository(): ObraSocialRepository {
     getById: vi.fn().mockResolvedValue(null),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 
@@ -81,6 +82,10 @@ function renderAlta(ui: React.ReactElement) {
   );
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('PacienteDetail', () => {
   it('en alta (paciente null) muestra el formulario directamente y llama a onCreated tras crear', async () => {
     const user = userEvent.setup();
@@ -125,6 +130,49 @@ describe('PacienteDetail', () => {
 
     expect(screen.getAllByText('Gómez, Martina').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /editar datos/i })).toBeInTheDocument();
+  });
+
+  it('eliminación definitiva: confirmado, llama a eliminar(id) y a onEliminado', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const eliminar = vi.fn().mockResolvedValue({ archivosHuerfanos: 0 });
+    const onEliminado = vi.fn();
+    renderConQuery(
+      <PacienteDetail
+        paciente={basePaciente}
+        crear={vi.fn()}
+        actualizar={vi.fn()}
+        eliminar={eliminar}
+        onEliminado={onEliminado}
+        obrasSociales={[]}
+        obraSocialRepository={buildFakeObraSocialRepository()}
+        documentoRepository={buildFakeDocumentoRepository()}
+        onCreated={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar paciente' }));
+
+    expect(eliminar).toHaveBeenCalledWith(basePaciente.id);
+    expect(onEliminado).toHaveBeenCalledOnce();
+  });
+
+  it('en alta no se ofrece eliminar', () => {
+    renderAlta(
+      <PacienteDetail
+        paciente={null}
+        crear={vi.fn()}
+        actualizar={vi.fn()}
+        eliminar={vi.fn()}
+        onEliminado={vi.fn()}
+        obrasSociales={[]}
+        obraSocialRepository={buildFakeObraSocialRepository()}
+        documentoRepository={buildFakeDocumentoRepository()}
+        onCreated={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Eliminar paciente' })).not.toBeInTheDocument();
   });
 
   it('CUD "vencido" muestra un chip de peligro distinto del vigente', () => {

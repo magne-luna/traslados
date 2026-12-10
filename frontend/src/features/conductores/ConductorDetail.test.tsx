@@ -39,6 +39,7 @@ function buildFakeVehiculoRepository(): VehiculoRepository {
     getById: vi.fn().mockResolvedValue(null),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 

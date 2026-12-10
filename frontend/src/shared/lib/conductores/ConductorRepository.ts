@@ -1,3 +1,4 @@
+import type { ResultadoEliminacion } from '../eliminacion/eliminacion';
 import type { ActualizacionConductor, Conductor, NuevoConductor } from '../../types/conductor';
 import type { Pagina, RangoPagina } from '../../types/paginacion';
 
@@ -24,4 +25,7 @@ export interface ConductorRepository {
   getById(id: string): Promise<Conductor | null>;
   create(data: NuevoConductor): Promise<Conductor>;
   update(id: string, data: ActualizacionConductor): Promise<Conductor>;
+  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Lanza
+   * `EntidadConHistorialError` si tiene historial; no borra nada en ese caso. */
+  remove(id: string): Promise<ResultadoEliminacion>;
 }

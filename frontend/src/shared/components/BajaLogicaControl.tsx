@@ -6,8 +6,9 @@ type Entidad = 'paciente' | 'obra social';
 
 const INACTIVO: Record<Entidad, string> = { paciente: 'Inactivo', 'obra social': 'Inactiva' };
 
-// Baja lógica (reunión con Andrea, 2026-10-07): nada se borra, se inactiva — el historial
-// (presupuestos, facturas) sigue apuntando a la fila. Inactivar pide confirmación porque saca a la
+// Baja lógica (reunión con Andrea, 2026-10-07): se inactiva y el historial (presupuestos, facturas)
+// sigue apuntando a la fila. Desde 2026-12-10 convive con la eliminación definitiva
+// (EliminarEntidadControl, RN-GL-04), que solo procede si no hay historial. Inactivar pide confirmación porque saca a la
 // entidad del listado y de los selectores; reactivar no, porque no oculta nada.
 export function BajaLogicaControl({
   activo,

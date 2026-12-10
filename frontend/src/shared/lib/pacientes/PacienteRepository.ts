@@ -1,3 +1,4 @@
+import type { ResultadoEliminacion } from '../eliminacion/eliminacion';
 import type { ActualizacionPaciente, NuevoPaciente, Paciente, PacienteResumen } from '../../types/paciente';
 import type { Pagina, RangoPagina } from '../../types/paginacion';
 
@@ -45,4 +46,7 @@ export interface PacienteRepository {
   getById(id: string): Promise<Paciente | null>;
   create(data: NuevoPaciente): Promise<Paciente>;
   update(id: string, data: ActualizacionPaciente): Promise<Paciente>;
+  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Lanza
+   * `EntidadConHistorialError` si tiene historial; no borra nada en ese caso. */
+  remove(id: string): Promise<ResultadoEliminacion>;
 }

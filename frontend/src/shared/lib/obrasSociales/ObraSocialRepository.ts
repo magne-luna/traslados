@@ -1,3 +1,4 @@
+import type { ResultadoEliminacion } from '../eliminacion/eliminacion';
 import type { ActualizacionObraSocial, NuevaObraSocial, ObraSocial } from '../../types/obraSocial';
 import type { Pagina, RangoPagina } from '../../types/paginacion';
 
@@ -27,4 +28,7 @@ export interface ObraSocialRepository {
   getById(id: string): Promise<ObraSocial | null>;
   create(data: NuevaObraSocial): Promise<ObraSocial>;
   update(id: string, data: ActualizacionObraSocial): Promise<ObraSocial>;
+  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Lanza
+   * `EntidadConHistorialError` si tiene historial; no borra nada en ese caso. */
+  remove(id: string): Promise<ResultadoEliminacion>;
 }

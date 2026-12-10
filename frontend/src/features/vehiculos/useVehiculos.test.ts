@@ -27,6 +27,7 @@ function buildFakeRepository(overrides: Partial<VehiculoRepository> = {}): Vehic
     getById: vi.fn().mockResolvedValue(etios),
     create: vi.fn().mockResolvedValue(etios),
     update: vi.fn().mockResolvedValue(etios),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

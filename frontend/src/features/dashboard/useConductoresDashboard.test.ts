@@ -29,6 +29,7 @@ function buildRepository(overrides: Partial<ConductorRepository> = {}): Conducto
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

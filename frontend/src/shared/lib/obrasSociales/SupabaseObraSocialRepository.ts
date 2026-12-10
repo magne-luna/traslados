@@ -5,6 +5,7 @@ import type { FiltrosObraSocial, ObraSocialRepository } from './ObraSocialReposi
 import { ensamblarObraSocial, toActualizarObraSocialPayload, toCrearObraSocialPayload } from './obraSocialMapping';
 import { construirFiltroBusqueda } from '../paginacion/construirFiltroBusqueda';
 import { rangoSupabase } from '../paginacion/rangoSupabase';
+import { CONFIG_ELIMINACION, eliminarEntidad } from '../eliminacion/eliminacion';
 
 // Implementación real de ObraSocialRepository (design.md del change integracion-obra-social,
 // decisiones D1-D12). Toda la traducción fila<->dominio vive en `obraSocialMapping.ts` (D1); acá
@@ -237,4 +238,5 @@ export const supabaseObraSocialRepository: ObraSocialRepository = {
   getById: getObraSocialById,
   create: crearObraSocial,
   update: actualizarObraSocial,
+  remove: (id: string) => eliminarEntidad(supabase, CONFIG_ELIMINACION.obraSocial, id),
 };

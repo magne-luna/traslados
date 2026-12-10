@@ -57,6 +57,8 @@ export function ConductoresPage({ documentoRepository }: ConductoresPageProps) {
           documentoRepository={documentoRepository}
           onCreated={(creado) => setView({ kind: 'detail', conductor: creado })}
           onBack={() => setView({ kind: 'list' })}
+          eliminar={listado.eliminar}
+          onEliminado={() => setView({ kind: 'list' })}
         />
       </>
     );
