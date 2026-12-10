@@ -10,6 +10,8 @@ import type { ActualizacionConductor, AsignacionSemanal, Conductor, NuevoConduct
 import { AsignacionSemanalTabla } from './AsignacionSemanalTabla';
 import { ConductorDocumentos } from './ConductorDocumentos';
 import { ConductorForm, type ConductorFormValues } from './ConductorForm';
+import { EliminarEntidadControl } from '../../shared/components/EliminarEntidadControl';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 interface ConductorDetailProps {
   /** null = alta de un conductor nuevo; el resto de las secciones solo aplica en edición. */
@@ -18,7 +20,10 @@ interface ConductorDetailProps {
   actualizar: (id: string, data: ActualizacionConductor) => Promise<Conductor>;
   documentoRepository: DocumentoRepository;
   onCreated: (conductor: Conductor) => void;
-  onBack: () => void;
+  onBack: () => void;  /** Eliminación definitiva (eliminacion-definitiva-y-filtro-vehiculos). Sin este prop no se
+   * ofrece el botón. */
+  eliminar?: (id: string) => Promise<ResultadoEliminacion>;
+  onEliminado?: () => void;
 }
 
 function toErrorMessage(err: unknown): string {
@@ -29,7 +34,7 @@ function toErrorMessage(err: unknown): string {
 // AsignacionSemanalTabla + ConductorDocumentos contra el hook useConductores (crear/actualizar),
 // con manejo de error visible y sin loading infinito. Asignación semanal y documentos solo
 // aplican una vez que el conductor existe (tiene id) — mismo criterio que VehiculoDetail.
-export function ConductorDetail({ conductor, crear, actualizar, documentoRepository, onCreated, onBack }: ConductorDetailProps) {
+export function ConductorDetail({ conductor, crear, actualizar, documentoRepository, onCreated, onBack, eliminar, onEliminado }: ConductorDetailProps) {
   // Sin resumen posible en alta (conductor null): el form arranca visible directamente. En
   // edición arranca colapsado detrás de "Editar datos" para no mezclar edición con el resto del
   // detalle (asignación semanal/documentos) — mismo criterio de UX que VehiculoDetail.
@@ -185,6 +190,14 @@ export function ConductorDetail({ conductor, crear, actualizar, documentoReposit
             <ConductorDocumentos conductorId={conductor.id} repository={documentoRepository} />
           </Section>
         </>
+      )}
+
+      {conductor && eliminar && (
+        <EliminarEntidadControl
+          entidad="conductor"
+          onEliminar={() => eliminar(conductor.id)}
+          onEliminado={() => onEliminado?.()}
+        />
       )}
 
       <VolverAlListadoButton onClick={onBack} />

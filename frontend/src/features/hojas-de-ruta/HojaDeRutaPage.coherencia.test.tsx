@@ -87,7 +87,7 @@ function buildFakeHojaRepo(): HojaDeRutaRepository {
   };
 }
 function buildFakeVehiculoRepo(): VehiculoRepository {
-  return { list: vi.fn().mockResolvedValue([vehiculo]), getById: vi.fn(), create: vi.fn(), update: vi.fn() };
+  return { list: vi.fn().mockResolvedValue([vehiculo]), getById: vi.fn(), create: vi.fn(), remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }), update: vi.fn() };
 }
 function buildFakeConductorRepo(): ConductorRepository {
   return {
@@ -96,6 +96,7 @@ function buildFakeConductorRepo(): ConductorRepository {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 function buildFakePacienteRepo(): PacienteRepository {
@@ -109,6 +110,7 @@ function buildFakePacienteRepo(): PacienteRepository {
     getById: vi.fn().mockResolvedValue(martina),
     create: vi.fn(),
     update: vi.fn().mockResolvedValue(martina),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 function buildFakeObraSocialRepo(): ObraSocialRepository {
@@ -118,6 +120,7 @@ function buildFakeObraSocialRepo(): ObraSocialRepository {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 function buildFakeDocumentoRepo(): DocumentoRepository {

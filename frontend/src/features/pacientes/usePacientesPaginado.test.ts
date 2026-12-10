@@ -36,6 +36,7 @@ function buildFakeRepository(overrides: Partial<PacienteRepository> = {}): Pacie
     getById: vi.fn().mockResolvedValue(martina),
     create: vi.fn().mockResolvedValue(martina),
     update: vi.fn().mockResolvedValue(martina),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }
@@ -201,5 +202,26 @@ describe('usePacientesPaginado', () => {
     });
 
     await waitFor(() => expect(selector.result.current.pacientes).toEqual([editada]));
+  });
+  it('eliminar() llama a repository.remove e invalida el padrón (el selector deja de tenerlo)', async () => {
+    const list = vi.fn().mockResolvedValue([martina]);
+    const remove = vi.fn().mockResolvedValue({ archivosHuerfanos: 0 });
+    const repository = buildFakeRepository({ list, remove });
+    const client = crearQueryClientDeTest();
+
+    const selector = renderHookConQuery(() => usePacientes(repository), { client });
+    await waitFor(() => expect(selector.result.current.loading).toBe(false));
+    const paginado = renderHookConQuery(() => usePacientesPaginado(repository), { client });
+    await waitFor(() => expect(paginado.result.current.loading).toBe(false));
+
+    list.mockResolvedValue([]);
+    let resultado: unknown;
+    await act(async () => {
+      resultado = await paginado.result.current.eliminar('paciente-martina');
+    });
+
+    expect(remove).toHaveBeenCalledWith('paciente-martina');
+    expect(resultado).toEqual({ archivosHuerfanos: 0 });
+    await waitFor(() => expect(selector.result.current.pacientes).toEqual([]));
   });
 });

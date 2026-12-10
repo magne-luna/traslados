@@ -105,6 +105,8 @@ export function PacientesPage({
           recorridoHabitualRepository={recorridoHabitualRepository}
           onCreated={(creado) => setView({ kind: 'detail', paciente: creado })}
           onBack={() => setView({ kind: 'list' })}
+          eliminar={listado.eliminar}
+          onEliminado={() => setView({ kind: 'list' })}
         />
       </>
     );

@@ -20,6 +20,7 @@ import { geocodificarDireccion } from '../googleMapsClient';
 import { DEFAULT_FORMATO_AFILIADO } from '../../../features/pacientes/formatoAfiliadoOptions';
 import { construirFiltroBusqueda } from '../paginacion/construirFiltroBusqueda';
 import { rangoSupabase } from '../paginacion/rangoSupabase';
+import { CONFIG_ELIMINACION, eliminarEntidad } from '../eliminacion/eliminacion';
 
 // Implementación real de PacienteRepository (design.md del change integracion-pacientes,
 // decisiones D1-D9). Toda la traducción fila<->dominio vive en `pacienteMapping.ts` (D1); acá solo
@@ -748,4 +749,5 @@ export const supabasePacienteRepository: PacienteRepository = {
   getById: getPacienteById,
   create: crearPaciente,
   update: actualizarPaciente,
+  remove: (id: string) => eliminarEntidad(supabase, CONFIG_ELIMINACION.paciente, id),
 };

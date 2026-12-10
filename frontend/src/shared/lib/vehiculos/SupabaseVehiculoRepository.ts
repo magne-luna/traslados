@@ -3,6 +3,7 @@ import type { AccesorioMovilidad, ActualizacionVehiculo, MantenimientoRegistro, 
 import type { VehiculoRepository } from './VehiculoRepository';
 import { esErrorNotFound, mapearErrorVehiculo } from './edgeFunctionErrors';
 import { ensamblarVehiculo, toGastoRows, toMantenimientoRows, type GastoRowInput, type MantenimientoRowInput } from './vehiculoMapping';
+import { CONFIG_ELIMINACION, eliminarEntidad } from '../eliminacion/eliminacion';
 
 // Implementación real de VehiculoRepository, contra la Edge Function `vehiculos`
 // (`supabase/functions/vehiculos/index.ts`) vía `supabase.functions.invoke` — mismo patrón que
@@ -132,4 +133,5 @@ export const supabaseVehiculoRepository: VehiculoRepository = {
     if (!actualizado) throw new Error('No se pudo guardar el vehículo.');
     return actualizado;
   },
+  remove: (id: string) => eliminarEntidad(supabase, CONFIG_ELIMINACION.vehiculo, id),
 };

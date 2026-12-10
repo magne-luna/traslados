@@ -27,7 +27,7 @@ const paciente: Paciente = {
 };
 
 function buildRepository(overrides: Partial<PacienteRepository> = {}): PacienteRepository {
-  return { list: vi.fn().mockResolvedValue([paciente]), listCompleto: vi.fn().mockResolvedValue([]), listPage: vi.fn(), getById: vi.fn(), create: vi.fn(), update: vi.fn(), ...overrides };
+  return { list: vi.fn().mockResolvedValue([paciente]), listCompleto: vi.fn().mockResolvedValue([]), listPage: vi.fn(), getById: vi.fn(), create: vi.fn(), remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }), update: vi.fn(), ...overrides };
 }
 
 describe('useAlertasCud', () => {

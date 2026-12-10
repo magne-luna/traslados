@@ -26,7 +26,7 @@ const vehiculo: Vehiculo = {
 };
 
 function buildRepository(overrides: Partial<VehiculoRepository> = {}): VehiculoRepository {
-  return { list: vi.fn().mockResolvedValue([vehiculo]), getById: vi.fn(), create: vi.fn(), update: vi.fn(), ...overrides };
+  return { list: vi.fn().mockResolvedValue([vehiculo]), getById: vi.fn(), create: vi.fn(), remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }), update: vi.fn(), ...overrides };
 }
 
 describe('useAlertasMantenimiento', () => {

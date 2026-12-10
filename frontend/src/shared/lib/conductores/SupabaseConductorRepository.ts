@@ -5,6 +5,7 @@ import type { ConductorRepository, FiltrosConductor } from './ConductorRepositor
 import { ensamblarConductor, toActualizarConductorPayload, toCrearConductorPayload } from './conductorMapping';
 import { construirFiltroBusqueda } from '../paginacion/construirFiltroBusqueda';
 import { rangoSupabase } from '../paginacion/rangoSupabase';
+import { CONFIG_ELIMINACION, eliminarEntidad } from '../eliminacion/eliminacion';
 
 // Implementación real de ConductorRepository (change integracion-conductores-vehiculos,
 // design.md D9/D11/D12; tasks.md §7, desbloqueada por 1B.11). A diferencia de Vehículo (§5, que
@@ -261,4 +262,5 @@ export const supabaseConductorRepository: ConductorRepository = {
   getById: getConductorPorId,
   create: crearConductor,
   update: actualizarConductor,
+  remove: (id: string) => eliminarEntidad(supabase, CONFIG_ELIMINACION.conductor, id),
 };

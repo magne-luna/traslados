@@ -54,6 +54,7 @@ function buildFakePacienteRepository(): PacienteRepository {
     getById: vi.fn().mockResolvedValue(martina),
     create: vi.fn(),
     update: vi.fn().mockResolvedValue(martina),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 
@@ -64,6 +65,7 @@ function buildFakeObraSocialRepository(): ObraSocialRepository {
     getById: vi.fn().mockResolvedValue(osecac),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 

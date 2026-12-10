@@ -40,6 +40,7 @@ const vehiculoRepositoryStub: VehiculoRepository = {
   getById: async () => vehiculoAbc,
   create: async () => vehiculoAbc,
   update: async () => vehiculoAbc,
+  remove: async () => ({ archivosHuerfanos: 0 }),
 };
 
 // paginacion-listados, Fase 3 (tasks.md 16.3): `ConductoresList` deja de tener estado propio de

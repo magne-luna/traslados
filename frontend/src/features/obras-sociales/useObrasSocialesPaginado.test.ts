@@ -27,6 +27,7 @@ function buildFakeRepository(overrides: Partial<ObraSocialRepository> = {}): Obr
     getById: vi.fn().mockResolvedValue(osecac),
     create: vi.fn().mockResolvedValue(osecac),
     update: vi.fn().mockResolvedValue(osecac),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

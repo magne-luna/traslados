@@ -1,8 +1,11 @@
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ActualizacionVehiculo, NuevoVehiculo, Vehiculo } from '../../shared/types/vehiculo';
 import type { VehiculoRepository } from '../../shared/lib/vehiculos/VehiculoRepository';
 import { claves } from '../../shared/lib/query/claves';
 import { FRESCURA } from '../../shared/lib/query/frescura';
 import { useListaDeDominio } from '../../shared/lib/query/useListaDeDominio';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 export interface UseVehiculosResult {
   vehiculos: Vehiculo[];
@@ -11,6 +14,8 @@ export interface UseVehiculosResult {
   recargar: () => Promise<void>;
   crear: (data: NuevoVehiculo) => Promise<Vehiculo>;
   actualizar: (id: string, data: ActualizacionVehiculo) => Promise<Vehiculo>;
+  /** Eliminación definitiva; invalida todo el dominio (listado, selectores, dashboard). */
+  eliminar: (id: string) => Promise<ResultadoEliminacion>;
 }
 
 // Wiring de estado entre las pantallas de Vehículos y un VehiculoRepository.
@@ -28,5 +33,15 @@ export function useVehiculos(repository: VehiculoRepository): UseVehiculosResult
     frescuraMs: FRESCURA.referencia,
   });
 
-  return { vehiculos: datos, ...resto };
+  const queryClient = useQueryClient();
+  const eliminar = useCallback(
+    async (id: string) => {
+      const resultado = await repository.remove(id);
+      await queryClient.invalidateQueries({ queryKey: claves.vehiculos.todos() });
+      return resultado;
+    },
+    [repository, queryClient],
+  );
+
+  return { vehiculos: datos, ...resto, eliminar };
 }

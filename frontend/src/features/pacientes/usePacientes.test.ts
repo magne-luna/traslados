@@ -30,6 +30,7 @@ function buildFakeRepository(overrides: Partial<PacienteRepository> = {}): Pacie
     getById: vi.fn().mockResolvedValue(martina),
     create: vi.fn().mockResolvedValue(martina),
     update: vi.fn().mockResolvedValue(martina),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

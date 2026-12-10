@@ -4,6 +4,7 @@ import type { ActualizacionPaciente, NuevoPaciente, Paciente } from '../../share
 import type { FiltrosPaciente, PacienteRepository } from '../../shared/lib/pacientes/PacienteRepository';
 import { usePaginaListado, type UsePaginaListadoResult } from '../../shared/lib/paginacion/usePaginaListado';
 import { claves } from '../../shared/lib/query/claves';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 // Tamaño de página fijo, sin selector (checkpoint 0.3 aprobado 2026-08-12).
 const TAMANIO_PAGINA = 20;
@@ -11,6 +12,8 @@ const TAMANIO_PAGINA = 20;
 export interface UsePacientesPaginadoResult extends UsePaginaListadoResult<Paciente> {
   crear: (data: NuevoPaciente) => Promise<Paciente>;
   actualizar: (id: string, data: ActualizacionPaciente) => Promise<Paciente>;
+  /** Eliminación definitiva; invalida todo el dominio (listado y selectores). */
+  eliminar: (id: string) => Promise<ResultadoEliminacion>;
 }
 
 // Wiring de la pantalla de LISTADO de Pacientes contra `listPage` (paginacion-listados, Fase 2,
@@ -72,5 +75,14 @@ export function usePacientesPaginado(repository: PacienteRepository, filtrosList
     [repository, invalidarDominio],
   );
 
-  return { ...listado, crear, actualizar };
+  const eliminar = useCallback(
+    async (id: string) => {
+      const resultado = await repository.remove(id);
+      await invalidarDominio();
+      return resultado;
+    },
+    [repository, invalidarDominio],
+  );
+
+  return { ...listado, crear, actualizar, eliminar };
 }

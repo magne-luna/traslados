@@ -18,7 +18,7 @@ interface VehiculosPageProps {
 // router anidado — mismo patrón que ObraSocialesPage (FE-2).
 export function VehiculosPage({ documentoRepository }: VehiculosPageProps) {
   const repository = useVehiculoRepository();
-  const { vehiculos, loading, error, crear, actualizar } = useVehiculos(repository);
+  const { vehiculos, loading, error, crear, actualizar, eliminar } = useVehiculos(repository);
   const [view, setView] = useState<View>({ kind: 'list' });
 
   if (view.kind === 'detail') {
@@ -35,6 +35,8 @@ export function VehiculosPage({ documentoRepository }: VehiculosPageProps) {
           documentoRepository={documentoRepository}
           onCreated={(creado) => setView({ kind: 'detail', vehiculoId: creado.id })}
           onBack={() => setView({ kind: 'list' })}
+          eliminar={eliminar}
+          onEliminado={() => setView({ kind: 'list' })}
         />
       </>
     );

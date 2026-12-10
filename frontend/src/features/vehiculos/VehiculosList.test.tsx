@@ -33,6 +33,36 @@ const partner: Vehiculo = {
   estado: 'fuera-de-servicio',
 };
 
+describe('VehiculosList — filtro "Mostrar fuera de servicio"', () => {
+  it('por defecto muestra solo los habilitados y el tilde está apagado', () => {
+    render(<VehiculosList vehiculos={[etios, partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />);
+
+    expect(screen.getByText('AC123DE')).toBeInTheDocument();
+    expect(screen.queryByText('AE789HI')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' })).not.toBeChecked();
+  });
+
+  it('al activarlo aparecen también los fuera de servicio y la búsqueda sigue aplicando', async () => {
+    const user = userEvent.setup();
+    render(<VehiculosList vehiculos={[etios, partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' }));
+    expect(screen.getByText('AE789HI')).toBeInTheDocument();
+    expect(screen.getByText('AC123DE')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Buscar vehículo'), 'partner');
+    expect(screen.getByText('AE789HI')).toBeInTheDocument();
+    expect(screen.queryByText('AC123DE')).not.toBeInTheDocument();
+  });
+
+  it('si todos están fuera de servicio avisa que no hay habilitados y el tilde sigue visible', () => {
+    render(<VehiculosList vehiculos={[partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />);
+
+    expect(screen.getByText('No hay vehículos habilitados.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' })).toBeInTheDocument();
+  });
+});
+
 describe('VehiculosList', () => {
   it('muestra un indicador de carga mientras loading es true', () => {
     render(<VehiculosList vehiculos={[]} loading error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />);
@@ -53,22 +83,24 @@ describe('VehiculosList', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('caído');
   });
 
-  it('lista patente, modelo, capacidad y estado de cada vehículo', () => {
+  it('lista patente, modelo, capacidad y estado de cada vehículo', async () => {
     render(
       <VehiculosList vehiculos={[etios, partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />,
     );
 
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' }));
     expect(screen.getByText('AC123DE')).toBeInTheDocument();
     expect(screen.getByText('Toyota Etios')).toBeInTheDocument();
     expect(screen.getByText('Peugeot Partner')).toBeInTheDocument();
   });
 
-  it('distingue el estado fuera de servicio con texto además de color (no solo color)', () => {
+  it('distingue el estado fuera de servicio con texto además de color (no solo color)', async () => {
     render(
       <VehiculosList vehiculos={[etios, partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />,
     );
 
-    expect(screen.getByText(/fuera de servicio/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' }));
+    expect(screen.getByText(/^fuera de servicio$/i)).toBeInTheDocument();
   });
 
   it('dispara onSelect al hacer click en cualquier parte de la fila, no solo en el botón Editar', async () => {

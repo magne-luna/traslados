@@ -113,3 +113,9 @@ Cada regla tiene un código único `RN-{DOMINIO}-{NN}` para trazabilidad. Extra�
 - **RN-GL-01**: El sistema no maneja roles fijos predefinidos; cada cuenta de usuario recibe acceso individual a los módulos que la administradora le asigne, de forma flexible.
 - **RN-GL-02**: Toda acción de creación, modificación o eliminación debe quedar registrada en el log de auditoría (quién, qué y cuándo).
 - **RN-GL-03**: Los conductores no acceden al sistema; se registran únicamente como datos dentro del módulo Conductores.
+- **RN-GL-04** (pedido de Andrea, 2026-12-10 — reemplaza el "nunca se borran" de la reunión del 2026-10-07): paciente, obra social, vehículo y conductor se pueden **eliminar definitivamente**, además de la baja lógica (inactivar / fuera de servicio), que sigue existiendo. La eliminación se **bloquea** si la entidad tiene historial, y se informa cuánto tiene sugiriendo darla de baja:
+  - Paciente: presupuestos, facturas o paradas en hojas de ruta.
+  - Obra social: presupuestos o pacientes que la tengan como obra social o cobertura.
+  - Vehículo / conductor: recorridos de hojas de ruta.
+
+  Sin historial, se borran también sus datos dependientes y sus archivos de documentación. El chequeo se hace en la base (RPC `eliminar_<entidad>`), en la misma transacción que el borrado. Change `eliminacion-definitiva-y-filtro-vehiculos`.

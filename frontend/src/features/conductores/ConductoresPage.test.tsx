@@ -34,6 +34,7 @@ function buildFakeRepository(): ConductorRepository {
     getById: vi.fn().mockResolvedValue(perez),
     create: vi.fn(),
     update: vi.fn().mockResolvedValue(perez),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 
@@ -48,7 +49,7 @@ function buildFakeDocumentoRepository(): DocumentoRepository {
 }
 
 function buildFakeVehiculoRepository(): VehiculoRepository {
-  return { list: vi.fn().mockResolvedValue([]), getById: vi.fn().mockResolvedValue(null), create: vi.fn(), update: vi.fn() };
+  return { list: vi.fn().mockResolvedValue([]), getById: vi.fn().mockResolvedValue(null), create: vi.fn(), remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }), update: vi.fn() };
 }
 
 function renderPage(repository: ConductorRepository) {
@@ -66,6 +67,20 @@ function renderPage(repository: ConductorRepository) {
 // patrón que VehiculosPage.
 
 describe('ConductoresPage', () => {
+  it('eliminación definitiva: desde el detalle, confirmado, llama a remove y vuelve al listado', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const repository = buildFakeRepository();
+    renderPage(repository);
+
+    await user.click(await screen.findByText('Pérez'));
+    await user.click(await screen.findByRole('button', { name: 'Eliminar conductor' }));
+
+    expect(repository.remove).toHaveBeenCalledWith('conductor-perez');
+    expect(await screen.findByRole('button', { name: /nuevo conductor/i })).toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
   it('carga y muestra el listado usando el repository inyectado por context', async () => {
     renderPage(buildFakeRepository());
 

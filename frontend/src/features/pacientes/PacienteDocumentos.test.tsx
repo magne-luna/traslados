@@ -58,6 +58,7 @@ function buildObraSocialRepository(overrides: Partial<ObraSocialRepository> = {}
     getById: vi.fn().mockResolvedValue(osecac),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

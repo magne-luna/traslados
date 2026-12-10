@@ -28,6 +28,7 @@ function buildFakeRepository(overrides: Partial<ConductorRepository> = {}): Cond
     getById: vi.fn().mockResolvedValue(perez),
     create: vi.fn().mockResolvedValue(perez),
     update: vi.fn().mockResolvedValue(perez),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
     ...overrides,
   };
 }

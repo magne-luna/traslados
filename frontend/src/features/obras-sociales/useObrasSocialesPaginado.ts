@@ -4,6 +4,7 @@ import type { ActualizacionObraSocial, NuevaObraSocial, ObraSocial } from '../..
 import type { FiltrosObraSocial, ObraSocialRepository } from '../../shared/lib/obrasSociales/ObraSocialRepository';
 import { usePaginaListado, type UsePaginaListadoResult } from '../../shared/lib/paginacion/usePaginaListado';
 import { claves } from '../../shared/lib/query/claves';
+import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
 
 // Tamaño de página fijo, sin selector (checkpoint 0.3 aprobado 2026-08-12).
 const TAMANIO_PAGINA = 20;
@@ -11,6 +12,8 @@ const TAMANIO_PAGINA = 20;
 export interface UseObrasSocialesPaginadoResult extends UsePaginaListadoResult<ObraSocial> {
   crear: (data: NuevaObraSocial) => Promise<ObraSocial>;
   actualizar: (id: string, data: ActualizacionObraSocial) => Promise<ObraSocial>;
+  /** Eliminación definitiva; invalida todo el dominio (listado y selectores). */
+  eliminar: (id: string) => Promise<ResultadoEliminacion>;
 }
 
 // Wiring de la pantalla de LISTADO de Obras Sociales contra `listPage` (paginacion-listados,
@@ -62,5 +65,14 @@ export function useObrasSocialesPaginado(repository: ObraSocialRepository, inclu
     [repository, invalidarDominio],
   );
 
-  return { ...listado, crear, actualizar };
+  const eliminar = useCallback(
+    async (id: string) => {
+      const resultado = await repository.remove(id);
+      await invalidarDominio();
+      return resultado;
+    },
+    [repository, invalidarDominio],
+  );
+
+  return { ...listado, crear, actualizar, eliminar };
 }

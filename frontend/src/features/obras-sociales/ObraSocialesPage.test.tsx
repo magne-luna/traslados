@@ -26,6 +26,7 @@ function buildFakeRepository(): ObraSocialRepository {
     getById: vi.fn().mockResolvedValue(osecac),
     create: vi.fn(),
     update: vi.fn().mockResolvedValue(osecac),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
 }
 
@@ -48,6 +49,20 @@ function renderPageConPermiso(puedeEscribir: boolean, repository: ObraSocialRepo
 }
 
 describe('ObraSocialesPage', () => {
+  it('eliminación definitiva: desde el detalle, confirmado, llama a remove y vuelve al listado', async () => {
+    const user = userEvent.setup();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const repository = buildFakeRepository();
+    renderPage(repository);
+
+    await user.click(await screen.findByText('OSECAC'));
+    await user.click(await screen.findByRole('button', { name: 'Eliminar obra social' }));
+
+    expect(repository.remove).toHaveBeenCalledWith('osecac');
+    expect(await screen.findByRole('button', { name: /nueva obra social/i })).toBeInTheDocument();
+    confirmar.mockRestore();
+  });
+
   it('carga y muestra el listado usando el repository inyectado por context', async () => {
     renderPage(buildFakeRepository());
 

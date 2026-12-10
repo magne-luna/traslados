@@ -108,12 +108,14 @@ function buildRepositorios() {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
   const vehiculoRepository: VehiculoRepository = {
     list: vi.fn().mockResolvedValue([vehiculo]),
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
   const hojaDeRutaRepository: HojaDeRutaRepository = {
     list: vi.fn(),
@@ -128,6 +130,7 @@ function buildRepositorios() {
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn().mockResolvedValue({ archivosHuerfanos: 0 }),
   };
   return { facturaRepository, cobroRepository, pacienteRepository, vehiculoRepository, hojaDeRutaRepository, conductorRepository };
 }
