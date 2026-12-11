@@ -83,10 +83,8 @@ Confirmadas con el usuario para este proyecto (stack React + TypeScript + Supaba
 - **SIEMPRE** revisar `frontend/src/design-system/components.tsx` (catálogo vivo en `DesignSystem.tsx`) antes de escribir markup nuevo en cualquier pantalla → reusar los componentes existentes (`Button`, `Chip`, `Section`, `Input`, `Alert`, `Card`, `Table`, etc.) en vez de reimplementar estilos Tailwind a mano. Aplica a toda persona o agente que toque el frontend, no solo a quien mantiene el design system.
 - **Conventional Commits** para todos los mensajes de commit (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, etc.).
 - **SIEMPRE** construir cada change siguiendo dos fuentes con roles distintos, nunca una sola: la **estructura** (tipos, campos, entidades, relaciones) sale de `docs/core/Traslados-Modelo-Datos.docx` (modelo real de la BD, entregado por MagneStudios); las **reglas de negocio** (validaciones, defaults, qué pasa si tal cosa) salen de `knowledge-base/` (RN-XX). El docx manda en estructura, la KB manda en reglas de negocio.
-- **SIEMPRE** documentar cualquier discrepancia entre el docx y la KB (o una regla de negocio de la KB sin campo/tabla correspondiente en el docx) en los dos lugares a la vez, nunca resolverla adivinando:
-  1. **Documentación**: nota en `knowledge-base/04_modelo_de_datos.md` §Discrepancias y bullet `⚠️ Discrepancia con Traslados-Modelo-Datos.docx` en el change correspondiente de `CHANGES.md`.
-  2. **UI**: cartel visible con el componente `AvisoModeloDatos` (`frontend/src/design-system/components.tsx`) en la pantalla donde aplica, para que quien vea la app (incluido backend) la note sin tener que leer la KB.
-  Dejar la discrepancia marcada para confirmar con el cliente o con quien mantiene el docx — no resolverla unilateralmente en el código.
+- **SIEMPRE** documentar cualquier discrepancia entre el docx y la KB (o una regla de negocio de la KB sin campo/tabla correspondiente en el docx) solo en la documentación, nunca resolverla adivinando: nota en `knowledge-base/04_modelo_de_datos.md` §Discrepancias y bullet `⚠️ Discrepancia con Traslados-Modelo-Datos.docx` en el change correspondiente de `CHANGES.md`.
+  **NUNCA** mostrar carteles de discrepancia en la UI (decisión de Andrea, 2026-12-10: eran incómodos a la vista; se retiraron todos los `AvisoModeloDatos`). Dejar la discrepancia marcada para confirmar con el cliente o con quien mantiene el docx — no resolverla unilateralmente en el código.
 
 ---
 
