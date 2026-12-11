@@ -314,3 +314,15 @@ describe('PacientesList — filtros por obra social y amparo', () => {
     expect(screen.getByText('Ningún paciente coincide con los filtros.')).toBeInTheDocument();
   });
 });
+
+describe('PacientesList — total en el título', () => {
+  it('muestra el total de pacientes junto al título', () => {
+    renderConPermiso(true, <PacientesList {...defaultProps({ total: 42 })} />);
+    expect(screen.getByText('42 pacientes')).toBeInTheDocument();
+  });
+
+  it('no muestra el total mientras carga', () => {
+    renderConPermiso(true, <PacientesList {...defaultProps({ total: 0, loading: true })} />);
+    expect(screen.queryByText(/\d+ pacientes?$/)).not.toBeInTheDocument();
+  });
+});

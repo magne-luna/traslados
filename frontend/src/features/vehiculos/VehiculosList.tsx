@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ContadorListado } from '../../shared/components/ContadorListado';
 import { Button, CamposSoloLectura, Chip, InlineIcon, SearchInput } from '../../design-system/components';
 import { Alert, EmptyState, Pill } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
@@ -60,7 +61,10 @@ export function VehiculosList({ vehiculos, loading, error, onSelect, onCreateNew
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Vehículos</h1>
+        <div className="flex flex-wrap items-baseline gap-sm">
+          <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Vehículos</h1>
+          {!loading && <ContadorListado cantidad={filtrados.length} singular="vehículo" plural="vehículos" />}
+        </div>
         <Button variant="primary" requiereEscritura onClick={onCreateNew}>
           + Nuevo vehículo
         </Button>

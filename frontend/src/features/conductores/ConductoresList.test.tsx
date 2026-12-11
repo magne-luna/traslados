@@ -329,3 +329,15 @@ describe('ConductoresList — rol admin sin filas de permisos', () => {
     expect(screen.getByRole('button', { name: /crear el primer conductor/i })).toBeEnabled();
   });
 });
+
+describe('ConductoresList — total en el título', () => {
+  it('muestra el total de conductores junto al título (singular y plural)', () => {
+    renderList({ conductores: [perez], total: 1 });
+    expect(screen.getByText('1 conductor')).toBeInTheDocument();
+  });
+
+  it('pluraliza con más de uno', () => {
+    renderList({ conductores: [perez, gonzalez], total: 2 });
+    expect(screen.getByText('2 conductores')).toBeInTheDocument();
+  });
+});

@@ -214,3 +214,14 @@ describe('VehiculosList — rol admin sin filas de permisos', () => {
     expect(screen.getByRole('button', { name: /crear el primer vehículo/i })).toBeEnabled();
   });
 });
+
+describe('VehiculosList — total en el título', () => {
+  it('cuenta solo los visibles: sin fuera de servicio y con el tilde activado', async () => {
+    const user = userEvent.setup();
+    render(<VehiculosList vehiculos={[etios, partner]} loading={false} error={null} onSelect={vi.fn()} onCreateNew={vi.fn()} />);
+
+    expect(screen.getByText('1 vehículo')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' }));
+    expect(screen.getByText('2 vehículos')).toBeInTheDocument();
+  });
+});

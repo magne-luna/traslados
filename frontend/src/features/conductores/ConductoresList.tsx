@@ -1,4 +1,5 @@
 import { Button, CamposSoloLectura, Chip, InlineIcon, SearchInput } from '../../design-system/components';
+import { ContadorListado } from '../../shared/components/ContadorListado';
 import { Alert, EmptyState } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import { Paginador } from '../../design-system/paginador';
@@ -74,7 +75,10 @@ export function ConductoresList({
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Conductores</h1>
+        <div className="flex flex-wrap items-baseline gap-sm">
+          <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Conductores</h1>
+          {!loading && <ContadorListado cantidad={total} singular="conductor" plural="conductores" />}
+        </div>
         <Button variant="primary" requiereEscritura onClick={onCreateNew}>
           + Nuevo conductor
         </Button>

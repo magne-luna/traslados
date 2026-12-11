@@ -1,4 +1,5 @@
 import { Button, CamposSoloLectura, Chip, SearchInput } from '../../design-system/components';
+import { ContadorListado } from '../../shared/components/ContadorListado';
 import { Alert, EmptyState, Pill } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import { Paginador } from '../../design-system/paginador';
@@ -91,7 +92,10 @@ export function PacientesList({
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Pacientes</h1>
+        <div className="flex flex-wrap items-baseline gap-sm">
+          <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Pacientes</h1>
+          {!loading && <ContadorListado cantidad={total} singular="paciente" plural="pacientes" />}
+        </div>
         <div className="flex flex-wrap gap-sm">
           {onExportar && (
             <Button variant="secondary" disabled={total === 0} onClick={onExportar}>

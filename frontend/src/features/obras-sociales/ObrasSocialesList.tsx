@@ -1,4 +1,5 @@
 import { Button, Chip, InlineIcon, SearchInput } from '../../design-system/components';
+import { ContadorListado } from '../../shared/components/ContadorListado';
 import { Alert, EmptyState, Pill } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import { Paginador } from '../../design-system/paginador';
@@ -62,7 +63,10 @@ export function ObrasSocialesList({
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Obras Sociales</h1>
+        <div className="flex flex-wrap items-baseline gap-sm">
+          <h1 className="m-0 font-heading text-[21px] font-bold text-ink">Obras Sociales</h1>
+          {!loading && <ContadorListado cantidad={total} singular="obra social" plural="obras sociales" />}
+        </div>
         <Button variant="primary" requiereEscritura onClick={onCreateNew}>
           + Nueva obra social
         </Button>

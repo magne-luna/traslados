@@ -266,3 +266,10 @@ describe('ObrasSocialesList — inactivas (baja lógica)', () => {
     expect(onIncluirInactivosChange).toHaveBeenCalledWith(true);
   });
 });
+
+describe('ObrasSocialesList — total en el título', () => {
+  it('muestra el total de obras sociales junto al título', () => {
+    renderConPermiso(true, { total: 7 });
+    expect(screen.getByText('7 obras sociales')).toBeInTheDocument();
+  });
+});
