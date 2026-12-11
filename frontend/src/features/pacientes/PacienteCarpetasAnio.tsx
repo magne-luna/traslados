@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AvisoModeloDatos, Button, Section, TopTabs } from '../../design-system/components';
+import { Button, Section, TopTabs } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import type { RecorridoHabitualRepository } from '../../shared/lib/pacientes/RecorridoHabitualRepository';
 import type { ObraSocial } from '../../shared/types/obraSocial';
@@ -70,13 +70,6 @@ export function PacienteCarpetasAnio({
 
   return (
     <Section label="Carpetas por año" title="Datos por año">
-      <AvisoModeloDatos>
-        El docx (Traslados-Modelo-Datos.docx) no tiene año en Prestaciones ni en Recorridos: se
-        agregó para trabajar cada paciente por año (2025 en cobro, 2026 en curso, 2027 en
-        preparación). La obra social y el afiliado se guardan por período en "Cobertura del
-        Paciente", como en el docx.
-      </AvisoModeloDatos>
-
       <TopTabs tabs={anios.map((a) => ({ label: String(a), active: a === anio, onClick: () => setAnio(a) }))} />
 
       {error && <Alert tone="danger">{error}</Alert>}

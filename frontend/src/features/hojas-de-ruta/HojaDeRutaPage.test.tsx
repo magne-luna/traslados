@@ -137,41 +137,6 @@ describe('HojaDeRutaPage', () => {
     vi.unstubAllEnvs();
   });
 
-  it('muestra el cartel de discrepancia del modelo de datos (design.md Decisión 8)', async () => {
-    renderPage(buildFakeHojaRepo());
-
-    expect(await screen.findByRole('heading', { name: /hoja de ruta del día/i })).toBeInTheDocument();
-    const notas = screen.getAllByRole('note').map((nota) => nota.textContent ?? '');
-    expect(notas.some((texto) => /conductorId/.test(texto) && /Traslados-Modelo-Datos/.test(texto))).toBe(true);
-  });
-
-  // tasks.md 5.2, spec hoja-de-ruta-avisos-modelo-datos: el geocoding real ya está implementado
-  // (RF-701) — si la hoja del repository real no tiene coordenadas es porque la dirección no se
-  // geocodificó todavía (o falló), no una limitación de diseño. Se explica distinto del estado
-  // vacío genérico — la cadena HojaDeRutaPage → RecorridoCard → RecorridoMapa propaga
-  // `desdeRepositoryReal`.
-  it('explica que falta geocodificar cuando un recorrido viene del repository real sin coordenadas', async () => {
-    const hoja: HojaDeRuta = {
-      id: 'hoja-1',
-      fecha: HOY,
-      franjaInicio: '08:00',
-      franjaFin: '20:00',
-      recorridos: [
-        {
-          id: 'r-1',
-          tipoTransporte: 'propio',
-          vehiculoId: 'v-1',
-          conductorId: 'c-1',
-          manual: false,
-          paradas: [{ id: 'p-1', pacienteId: 'paciente-1', tramo: 'ida', direccionOrigenId: 'd1', direccionDestinoId: 'd2', orden: 0 }],
-        },
-      ],
-    };
-    renderPageConPermiso(true, buildFakeHojaRepoConHoja(hoja), true);
-
-    expect(await screen.findByText(/editá la dirección/i)).toBeInTheDocument();
-  });
-
   it('muestra un estado vacío explícito cuando el día no tiene hoja de ruta cargada', async () => {
     renderPage(buildFakeHojaRepo());
 
@@ -481,14 +446,6 @@ describe('HojaDeRutaPage — viajes tercerizados', () => {
   });
 
   const hojaVacia: HojaDeRuta = { id: 'hoja-1', fecha: HOY, franjaInicio: '08:00', franjaFin: '20:00', recorridos: [] };
-
-  it('el cartel del modelo de datos menciona el tipo de transporte y la agencia como campos agregados', async () => {
-    renderPage(buildFakeHojaRepo());
-
-    expect(await screen.findByRole('heading', { name: /hoja de ruta del día/i })).toBeInTheDocument();
-    const notas = screen.getAllByRole('note').map((nota) => nota.textContent ?? '');
-    expect(notas.some((texto) => /tipo de transporte/i.test(texto) && /agencia/i.test(texto))).toBe(true);
-  });
 
   it('crear un remis lo persiste vía repository sin vehículo ni conductor', async () => {
     const user = userEvent.setup();

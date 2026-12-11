@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AvisoModeloDatos, AvisoSoloLectura, Chip } from '../../design-system/components';
+import { AvisoSoloLectura, Chip } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 // Reusa el único punto de verdad de tipo/etiqueta de actividad (mismo criterio que
@@ -77,13 +77,6 @@ export function RequisitosActividadPage({ repository }: RequisitosActividadPageP
           reusado abajo (mismo texto/criterio) — acá solo se agrega lo que es específico de ESTA
           pantalla, para no apilar dos carteles que digan lo mismo (tasks.md 8.4, regla dura:
           "nunca dos carteles que repitan el mismo texto"). */}
-      <AvisoModeloDatos>
-        Esta lista es <strong>global por tipo de actividad</strong>: se suma a los ítems que ya pide
-        la obra social de cada paciente, no los reemplaza. Si un tipo de actividad no tiene ítems
-        configurados acá, los bloques de esa actividad siguen mostrando exactamente lo que muestran
-        hoy (solo los de la obra social) — no es un estado de error.
-      </AvisoModeloDatos>
-
       {error && <Alert tone="danger">{error}</Alert>}
 
       {loading ? (

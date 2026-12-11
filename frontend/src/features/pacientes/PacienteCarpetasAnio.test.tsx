@@ -71,12 +71,6 @@ describe('PacienteCarpetasAnio', () => {
     expect(screen.queryByText('Terapia ocupacional')).not.toBeInTheDocument();
   });
 
-  it('muestra el aviso de discrepancia de datos por año', () => {
-    renderCarpetas([to2026]);
-    const notas = screen.getAllByRole('note').map((n) => n.textContent ?? '');
-    expect(notas.some((t) => /por año/i.test(t) && /Traslados-Modelo-Datos/.test(t))).toBe(true);
-  });
-
   it('"Copiar desde 2026" solo en un año vacío; copia prestaciones activas y destinos', async () => {
     const user = userEvent.setup();
     const onPrestacionesChange = vi.fn();

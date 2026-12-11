@@ -211,21 +211,6 @@ describe('FacturaDetail', () => {
     expect(screen.getByText('A facturar')).toBeInTheDocument();
   });
 
-  it('agrupa las discrepancias vigentes contra el docx en un único AvisoModeloDatos', () => {
-    // Tras integracion-facturacion (tasks.md 1.3/6.1), las 4 discrepancias originales de C-07
-    // (AsistenciaPrestacion, documento_factura, fecha_estimada_cobro, cantidad_km) quedaron
-    // CERRADAS: existen de verdad en el schema real. El cartel ahora lista las vigentes (D12
-    // N1/N2/Open Questions) — ver FacturaAvisoDiscrepancias.tsx.
-    renderDetail();
-    const avisos = screen.getAllByRole('note');
-    const agrupado = avisos.find((aviso) => aviso.textContent?.includes('Traslados-Modelo-Datos.docx'));
-    expect(agrupado).toBeTruthy();
-    const texto = agrupado?.textContent ?? '';
-    expect(texto).toMatch(/pendiente/i);
-    expect(texto).toMatch(/fecha_factura|fecha de emisión/i);
-    expect(texto).toMatch(/obra social/i);
-  });
-
   it('emitir invoca la Edge Function `facturar` (§5), no `actualizar` con snapshots locales', async () => {
     const { emitir, actualizar, onEmitida } = renderDetail();
 

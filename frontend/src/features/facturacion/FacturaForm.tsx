@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AvisoModeloDatos, Button, CamposSoloLectura } from '../../design-system/components';
+import { Button, CamposSoloLectura } from '../../design-system/components';
 import { Alert, EmptyState } from '../../design-system/feedback';
 import { Field, Select } from '../../design-system/form';
 import { CardForm } from '../../design-system/layout';
@@ -269,16 +269,6 @@ export function FacturaForm({
       })
     : null;
 
-  // `AvisoModeloDatos` de convivencia de modelos (D8 punto 4, tasks.md 6b.6): se muestra en el
-  // Paso 2 mientras, ENTRE LAS AUTORIZACIONES PENDIENTES de este paciente, convivan filas legacy
-  // (sin `periodoMes`) y filas mensuales (con `periodoMes`) — la ambigüedad de "¿esta lista mezcla
-  // los dos modelos?" es justo lo que puede llevar a elegir la fila equivocada en el selector.
-  const convivenModelosDeAutorizacion = Boolean(
-    autorizaciones &&
-      autorizaciones.some((item) => item.autorizacion.periodoMes === undefined) &&
-      autorizaciones.some((item) => item.autorizacion.periodoMes !== undefined),
-  );
-
   // Derivar "Prestación" desde la autorización elegida (feature `facturacion-derivar-prestacion`):
   // reusa `prestacionRealAutorizacion` (mismo criterio de resolución que ya usa
   // `etiquetaAutorizacion` en el selector del Paso 2) — solo modalidad `por-prestacion` resuelve
@@ -432,13 +422,6 @@ export function FacturaForm({
                 filas legacy y mensuales entre las PENDIENTES de este paciente, mismo componente
                 que el resto del proyecto (D9, AutorizacionForm.tsx 6a.6) -- nunca un cartel
                 hand-rolled nuevo. */}
-            {convivenModelosDeAutorizacion && (
-              <AvisoModeloDatos>
-                Este paciente tiene autorizaciones de los dos modelos pendientes de facturar:
-                algunas con <strong>mes cargado</strong> y otras sin él (modelo anterior a este
-                change). Fijate bien cuál elegís abajo.
-              </AvisoModeloDatos>
-            )}
             <CamposSoloLectura>
               <Field label="Autorización" htmlFor={`${formId}-autorizacion`}>
                 <Select

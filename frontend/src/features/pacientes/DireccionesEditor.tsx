@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AvisoModeloDatos, Button, CamposSoloLectura, InlineIcon, Overlay } from '../../design-system/components';
+import { Button, CamposSoloLectura, InlineIcon, Overlay } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { Field, Input, Select } from '../../design-system/form';
 import { Card } from '../../design-system/layout';
@@ -103,14 +103,6 @@ export function DireccionesEditor({ direcciones, onChange, documentosPorDireccio
           NOT NULL desde 20260729120000_schema_pacientes_gaps.sql, discrepancia #3 cerrada) — ya
           no forma parte de este aviso. Fuera de Card: es un aviso de modelo de datos, no un dato
           de una dirección puntual. */}
-      <AvisoModeloDatos>
-        La base no guarda <strong>días</strong> ni <strong>horario</strong> de cada dirección: los
-        días y horarios habituales viven en `pacientes.recorridos`, dentro del módulo{' '}
-        <strong>Hojas de Ruta</strong>, no acá. Además, `paciente.domicilio` es una columna suelta
-        y legacy que duplica esta lista de direcciones — se lee para no perderla, pero no se
-        actualiza desde este editor.
-      </AvisoModeloDatos>
-
     <Card radius="md" gap="lg">
       {/* gateo-pacientes (design.md D2): cuelga de PacienteDetail, fuera de PacienteForm, así que
           no lo alcanza el envoltorio de la sección de datos personales — tiene el suyo propio.

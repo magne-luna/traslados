@@ -1,4 +1,4 @@
-import { AvisoModeloDatos, Button, Chip, InlineIcon } from '../../design-system/components';
+import { Button, Chip, InlineIcon } from '../../design-system/components';
 import { Card } from '../../design-system/layout';
 import { iconCalendario, iconDocumento, iconMoneda } from '../../design-system/icons';
 import type { ObraSocial } from '../../shared/types/obraSocial';
@@ -145,12 +145,6 @@ export function PresupuestoResumen({ presupuesto, paciente, obraSocial, onEdit }
           `Archivo` — la vigencia no existe ahí. `PresupuestoForm` ya tiene este cartel desde la
           Fase 8 (`PresupuestoForm.tsx:592`); esta es la mitad de solo-lectura que faltaba
           (design.md exige el cartel en las DOS pantallas, `PresupuestoForm` Y `PresupuestoDetail`). */}
-      <AvisoModeloDatos>
-        El período de vigencia (desde/hasta) no está en el modelo real (docx original, que solo
-        modela <code>Monto</code> + <code>Archivo</code>): registra el período que cubre este
-        presupuesto, independiente de cuándo se emitió.
-      </AvisoModeloDatos>
-
       {/* REAPERTURA #13 (decisión usuaria 2026-08-16): la modalidad `general` ahora SÍ persiste
           su desglose por prestación (`facturacion.presupuesto_linea`, migración
           `20260816110000_presupuesto_lineas.sql`). El bloque solo aparece cuando hay líneas
@@ -182,11 +176,6 @@ export function PresupuestoResumen({ presupuesto, paciente, obraSocial, onEdit }
               social. `PresupuestoForm` ya tiene este cartel desde la Fase 8
               (`PresupuestoForm.tsx:624`, agrupado ahí con CD/SD); acá va solo, porque
               `Con dependencia` en esta pantalla no comparte bloque visual con estos campos. */}
-          <AvisoModeloDatos>
-            Este bloque de datos de traslado no está en el modelo real (docx original): replica el
-            formulario en papel que hoy completa la obra social, para no perder ese dato en el
-            sistema.
-          </AvisoModeloDatos>
           <div className="grid grid-cols-2 gap-md md:grid-cols-4">
             <div className="flex flex-col gap-0.5">
               <span className="font-body text-[11px] text-muted">Origen (ida)</span>
@@ -246,16 +235,6 @@ export function PresupuestoResumen({ presupuesto, paciente, obraSocial, onEdit }
           modalidad por-prestacion (monto único por prestación, sin desglose). En la modalidad
           `general` el desglose sí se persiste (bloque "Líneas" arriba), así que este cartel
           distingue los dos casos — ya no dice que la #13 "no se reabre". */}
-      {presupuesto.prestacionId && (
-        <AvisoModeloDatos>
-          Este presupuesto está vinculado a una prestación puntual del catálogo del paciente
-          (obra social con facturación <strong>por prestación</strong>). El campo <strong>monto</strong>{' '}
-          es un importe único de este presupuesto — sin desglose persistido. La modalidad{' '}
-          <strong>general</strong>, en cambio, sí guarda su desglose por prestación (reapertura de
-          la discrepancia #13 de la base de conocimiento, `04_modelo_de_datos.md`).
-        </AvisoModeloDatos>
-      )}
-
       <div className="flex justify-end">
         <Button variant="secondary" requiereEscritura onClick={onEdit}>
           Editar datos

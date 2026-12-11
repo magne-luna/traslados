@@ -1,6 +1,5 @@
 import { APIProvider, AdvancedMarker, Map, Polyline, useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useEffect, useRef, useState } from 'react';
-import { AvisoModeloDatos } from '../../design-system/components';
 import type { Coordenada, ParadaRecorrido, Tramo } from '../../shared/types/hojaDeRuta';
 
 interface RecorridoMapaProps {
@@ -183,7 +182,7 @@ function TrazoRecorrido({ tramosConRuta, colores }: TrazoRecorridoProps) {
 // dentro del <APIProvider> (useMapsLibrary lo requiere): pedir la Directions REST API con fetch
 // desde el navegador falla por CORS (la API no responde Access-Control-Allow-Origin), así que la
 // request la hace internamente el Maps JS API (DirectionsService de la librería `routes`).
-export function RecorridoMapa({ paradas, nombrePaciente, desdeRepositoryReal = false }: RecorridoMapaProps) {
+export function RecorridoMapa({ paradas, nombrePaciente }: RecorridoMapaProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const claveValida = typeof apiKey === 'string' && apiKey.length > 0;
 
@@ -216,21 +215,6 @@ export function RecorridoMapa({ paradas, nombrePaciente, desdeRepositoryReal = f
   }
 
   if (paradasConCoordenada.length === 0) {
-    if (desdeRepositoryReal) {
-      // El geocoding real ya está implementado (change hojas-de-ruta-geocoding, RF-701) — si acá
-      // no hay coordenadas, es porque la dirección todavía no se geocodificó (se cargó antes de
-      // este change) o el geocoding falló al guardarla, nunca porque esté fuera de scope. Se
-      // explica distinto del estado vacío genérico para que el operador sepa que editar la
-      // dirección del paciente lo resuelve.
-      return (
-        <AvisoModeloDatos>
-          El mapa está vacío: ninguna parada tiene coordenadas geocodificadas todavía. Puede ser
-          que la dirección del paciente se haya cargado antes de que existiera el geocoding
-          automático, o que el geocoding haya fallado al guardarla. Editá la dirección (cambiando
-          calle o localidad) y volvé a guardar para que se geocodifique.
-        </AvisoModeloDatos>
-      );
-    }
     return (
       <div role="status" className="rounded-sm border border-border bg-surface-soft px-md py-sm font-body text-[12px] text-muted">
         No hay paradas con coordenadas para mostrar en el mapa todavía.

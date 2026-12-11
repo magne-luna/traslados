@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AvisoModeloDatos, Button, CamposSoloLectura, Chip } from '../../design-system/components';
+import { Button, CamposSoloLectura, Chip } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { Label, Textarea } from '../../design-system/form';
 import { conductoresDisponibles, vehiculosDisponibles } from '../../shared/lib/hojas-de-ruta/disponibilidad';
@@ -254,16 +254,6 @@ export function RecorridoCard({
             )}
           </div>
         </div>
-
-        {editing && (
-          <AvisoModeloDatos>
-            El docx no modela un orden de recogida dentro del recorrido ni coordenadas geográficas
-            de las direcciones — el campo <code>orden</code> de cada parada y las coordenadas del
-            mapa son agregados de este frontend para poder sugerir un orden por cercanía (RN-HR-01)
-            y visualizarlo. En producción, las coordenadas reales las resolvería el backend por
-            geocoding.
-          </AvisoModeloDatos>
-        )}
 
         <RecorridoMapa
           paradas={recorrido.paradas}

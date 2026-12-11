@@ -724,26 +724,6 @@ describe('FacturaForm — preselección y coherencia de período (D7, tasks.md 6
 // mensuales (con `periodoMes`), se avisa -- mismo componente `AvisoModeloDatos` que el resto del
 // proyecto (D9, `AutorizacionForm.tsx` 6a.6), nunca un cartel hand-rolled nuevo.
 describe('FacturaForm — AvisoModeloDatos por convivencia de modelos (D8, tasks.md 6b.6)', () => {
-  it('Paso 2: muestra el aviso de convivencia cuando hay autorizaciones legacy y mensuales pendientes a la vez', async () => {
-    const presupuestos = [
-      presupuesto({ id: 'presupuesto-legacy', pacienteId: 'paciente-martina' }),
-      presupuesto({ id: 'presupuesto-marzo', pacienteId: 'paciente-martina' }),
-    ];
-    const autorizaciones = new Map([
-      ['presupuesto-legacy', autorizacion({ id: 'autorizacion-legacy', presupuestoId: 'presupuesto-legacy' })],
-      ['presupuesto-marzo', autorizacion({ id: 'autorizacion-marzo', presupuestoId: 'presupuesto-marzo', periodoMes: '2026-03-01' })],
-    ]);
-    renderForm({
-      presupuestoRepository: fakePresupuestoRepository(presupuestos),
-      autorizacionRepository: fakeAutorizacionRepository(autorizaciones),
-    });
-
-    await elegirEnCombobox(screen.getByLabelText(/^paciente$/i), 'paciente-martina');
-    await userEvent.click(screen.getByRole('button', { name: /siguiente/i }));
-
-    expect(await screen.findByText(/modelo de datos/i)).toBeInTheDocument();
-  });
-
   it('Paso 2: NO muestra el aviso de convivencia cuando todas las autorizaciones pendientes son del mismo modelo (todas legacy)', async () => {
     renderForm(); // repositoriosPorDefecto: autorizaciones legacy únicamente
 

@@ -13,7 +13,6 @@ import type { DocumentoRepository } from '../../shared/lib/documentos/DocumentoR
 import { estadoDerivadoFactura } from '../../shared/lib/facturacion/estadoDerivadoFactura';
 import { useTiposDocumento } from './TiposDocumentoRepositoryContext';
 import { FacturaAccionesEmision } from './FacturaAccionesEmision';
-import { FacturaAvisoDiscrepancias } from './FacturaAvisoDiscrepancias';
 import { FacturaCobrosSection } from './FacturaCobrosSection';
 import { FacturaDocumentos } from './FacturaDocumentos';
 import { TiposDocumentoGestor } from './TiposDocumentoGestor';
@@ -185,7 +184,6 @@ export function FacturaDetail({
     <div className="flex flex-col gap-xl py-xxl px-xl">
       <VolverAlListadoLink onClick={onBack} />
 
-      <FacturaAvisoDiscrepancias />
 
       {factura && !editing ? (
         <section className="mb-xxxl flex flex-col gap-lg">

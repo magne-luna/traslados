@@ -180,35 +180,6 @@ describe('ObraSocialDetail — modo edición', () => {
   });
 });
 
-// Carteles de discrepancia (tasks.md 6.2/6.3, D8/D9/D12). Mismo patrón que
-// PacienteDetail.test.tsx: escopear con getAllByRole('note').find(...) + toHaveTextContent, nunca
-// getByText con regex (el texto usa <strong> y getNodeText solo concatena text nodes directos).
-describe('ObraSocialDetail — carteles de discrepancia (6.2/6.3)', () => {
-  function encontrarCartel(regex: RegExp): HTMLElement {
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((nota) => regex.test(nota.textContent ?? ''));
-    if (!cartel) throw new Error(`No se encontró el cartel que matchea ${String(regex)}`);
-    return cartel;
-  }
-
-  it('el cartel de facturación dice qué quedó resuelto (D4/D9) y qué sigue abierto (condición IVA, #14)', () => {
-    render(<ObraSocialDetail obraSocial={osecac} crear={vi.fn()} actualizar={vi.fn()} onCreated={vi.fn()} onBack={vi.fn()} />);
-
-    const cartel = encontrarCartel(/ya son columnas reales/i);
-    expect(cartel).toHaveTextContent(/plazo de cobro/i);
-    expect(cartel).toHaveTextContent(/condición frente al iva/i);
-    expect(cartel).toHaveTextContent(/no enumera/i);
-  });
-
-  it('ningún cartel se duplica al re-renderizar', () => {
-    render(<ObraSocialDetail obraSocial={osecac} crear={vi.fn()} actualizar={vi.fn()} onCreated={vi.fn()} onBack={vi.fn()} />);
-
-    const notas = screen.getAllByRole('note');
-    const cartelesUnicos = new Set(notas.map((n) => n.textContent));
-    expect(cartelesUnicos.size).toBe(notas.length);
-  });
-});
-
 // Gateo de escritura (gateo-obrasocial, tasks.md 4.2/4.4): "Editar" del detalle queda visible y
 // no activable sin permiso `write`; "Volver al listado" (arriba y abajo) sigue operativo siempre.
 describe('ObraSocialDetail — gateo de escritura', () => {

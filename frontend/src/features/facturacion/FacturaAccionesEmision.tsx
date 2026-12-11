@@ -1,4 +1,4 @@
-import { AvisoModeloDatos, Button } from '../../design-system/components';
+import { Button } from '../../design-system/components';
 import type { Factura } from '../../shared/types/factura';
 import type { Paciente } from '../../shared/types/paciente';
 import type { ValidarCupoFacturacionResultado } from '../../shared/lib/facturacion/validarCupoFacturacion';
@@ -41,12 +41,6 @@ export function FacturaAccionesEmision({
       <FacturaResumen factura={factura} paciente={paciente} onVerComprobante={onVerComprobante} />
       {factura.estado === 'a-facturar' && (
         <>
-          {esFacturaC && (
-            <AvisoModeloDatos>
-              La facturación electrónica solo admite comprobantes A y B. Esta factura es tipo C — se
-              emite por fuera del sistema y se sube el PDF a mano.
-            </AvisoModeloDatos>
-          )}
           <div className="flex flex-wrap items-center justify-end gap-sm">
             {/* gateo-facturacion (design.md D2, tasks.md 5.1): emitir es una escritura no-CRUD,
                 gateada al mismo nivel `write` que un Guardar — ninguna requiere `admin` (decisión

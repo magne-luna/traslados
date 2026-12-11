@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AvisoModeloDatos, Button, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
+import { Button, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import type { ActualizacionObraSocial, NuevaObraSocial, ObraSocial } from '../../shared/types/obraSocial';
@@ -192,13 +192,6 @@ export function ObraSocialDetail({ obraSocial, crear, actualizar, onCreated, onB
           del docx (código, dirección, teléfono, condición IVA) YA SON columnas reales de la base
           (integracion-obra-social D4/D9). Lo único que sigue sin cerrar es qué valores admite
           Condición frente al IVA (discrepancia #14): ninguna fuente los enumera. */}
-      <AvisoModeloDatos>
-        Plazo de cobro, modalidad de facturación, pagos parciales y los 4 campos del docx (código,
-        dirección, teléfono, condición frente al IVA) ya son columnas reales de la base — dejaron
-        de ser una discrepancia. Lo que sigue abierto: ninguna fuente (docx ni KB) no enumera los
-        valores válidos de "Condición frente al IVA", así que queda como texto libre sin validar.
-      </AvisoModeloDatos>
-
       {obraSocial && (
         <>
           {sectionError && <Alert tone="danger">{sectionError}</Alert>}

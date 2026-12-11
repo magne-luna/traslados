@@ -86,21 +86,3 @@ describe('CuentaDetail', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
-
-// tasks.md 1.3 (permisos-modulos-granulares): la separación del catálogo de módulos de 4 a 7 no
-// es un pedido del cliente (docx nombra 4 módulos de ejemplo) — regla dura del proyecto sobre
-// discrepancias docx↔KB, cartel visible en la pantalla de Cuentas para quien administra permisos.
-describe('CuentaDetail — aviso de discrepancia del catálogo de módulos (tasks.md 1.3)', () => {
-  it('muestra un AvisoModeloDatos en la sección de Permisos explicando la separación de 4 a 7 módulos', () => {
-    render(<CuentaDetail cuenta={CUENTA} onActualizarPermisos={vi.fn()} onBack={vi.fn()} />);
-
-    expect(screen.getByText(/modelo de datos/i)).toBeInTheDocument();
-    expect(screen.getByText(/no.*pedido del cliente/i)).toBeInTheDocument();
-  });
-
-  it('el aviso también se muestra para una cuenta admin (matriz no editable, pero el aviso aplica igual)', () => {
-    render(<CuentaDetail cuenta={CUENTA_ADMIN} onActualizarPermisos={vi.fn()} onBack={vi.fn()} />);
-
-    expect(screen.getByText(/modelo de datos/i)).toBeInTheDocument();
-  });
-});

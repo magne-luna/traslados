@@ -8,7 +8,6 @@ import type { VehiculoRepository } from '../../shared/lib/vehiculos/VehiculoRepo
 import { UMBRAL_CUD_DASHBOARD_DIAS } from '../../shared/lib/reportes/constantes';
 import { alertasMantenimiento } from '../../shared/lib/reportes/alertasMantenimiento';
 import { cudPorVencer } from '../../shared/lib/reportes/cudPorVencer';
-import { DashboardAvisoDiscrepancias } from './DashboardAvisoDiscrepancias';
 import { FacturadoVsCobradoPanel } from './FacturadoVsCobradoPanel';
 import { RecorridosDelDiaPanel } from './RecorridosDelDiaPanel';
 import { ResumenAnualPanel } from './ResumenAnualPanel';
@@ -77,7 +76,6 @@ export function DashboardPage({
     <div className="flex flex-col gap-xl py-xxl px-xl">
       <h1 className="m-0 font-heading text-[24px] font-bold text-ink">Dashboard</h1>
 
-      <DashboardAvisoDiscrepancias />
 
       <RecorridosDelDiaPanel
         cargando={cargandoHoja}

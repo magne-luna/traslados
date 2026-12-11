@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { coberturaVigente } from '../../shared/lib/pacientes/coberturas';
-import { AvisoModeloDatos, Button, CamposSoloLectura, FieldGroupHeading, InlineIcon } from '../../design-system/components';
+import { Button, CamposSoloLectura, FieldGroupHeading, InlineIcon } from '../../design-system/components';
 import { Alert, EmptyState } from '../../design-system/feedback';
 import { CampoNumerico, Field, FieldError, Input } from '../../design-system/form';
 import { CardForm } from '../../design-system/layout';
@@ -589,13 +589,6 @@ export function PresupuestoForm({
                 columna `archivo_url`, y sin código de subida). Un único cartel agrupa esta
                 advertencia con la de "archivo único" preexistente — mismo campo, mismo grupo
                 temático. */}
-            <AvisoModeloDatos>
-              El archivo que subís acá <strong>todavía no se guarda en el servidor</strong>: por
-              ahora queda solo en tu navegador, así que si volvés más tarde a este presupuesto no
-              lo vas a encontrar. Subir el archivo de verdad va a llegar en un cambio aparte.
-              Además, el modelo real (docx) tiene un solo archivo por presupuesto, no un checklist
-              multi-documento.
-            </AvisoModeloDatos>
           </div>
         </div>
 
@@ -606,11 +599,6 @@ export function PresupuestoForm({
             nunca van adyacentes ni bajo el mismo título. */}
         <div className="md:col-span-2 mt-md border-t border-border pt-md">
           <FieldGroupHeading>Vigencia del presupuesto</FieldGroupHeading>
-          <AvisoModeloDatos>
-            El período de vigencia (desde/hasta) no está en el modelo real (docx original, que
-            solo modela <code>Monto</code> + <code>Archivo</code>): registra el período que cubre
-            este presupuesto, <strong>independiente</strong> de cuándo se emitió.
-          </AvisoModeloDatos>
           <div className="grid grid-cols-1 gap-md md:grid-cols-2">
             <Field label="Vigente desde" htmlFor={`${formId}-vigencia-desde`}>
               <Input
@@ -638,12 +626,6 @@ export function PresupuestoForm({
             que completa la obra social. */}
         <div className="md:col-span-2 mt-md border-t border-border pt-md">
           <FieldGroupHeading>Datos del formulario de la obra social</FieldGroupHeading>
-          <AvisoModeloDatos>
-            Este bloque (dependencia y los datos de traslado) no está en el modelo real (docx
-            original): replica el formulario en papel que hoy completa la obra social, para no
-            perder ese dato en el sistema.
-          </AvisoModeloDatos>
-
           {/* CD/SD (tasks.md 8.3, design.md D3): mismo patrón de checkbox nativo + label que
               VehiculoForm/ConductorForm ("Fuera de servicio") — el design system no tiene un
               componente de checkbox propio, este es el que el repo ya reusa en todos lados. */}

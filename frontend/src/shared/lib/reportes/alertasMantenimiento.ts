@@ -6,9 +6,9 @@ import { estadoServicePreventivo } from '../mantenimiento/estadoServicePreventiv
 // Función pura (design.md Decisión 5, tasks.md 4.6): reutiliza estadoServicePreventivo y
 // estadoHabilitacion de shared/lib/mantenimiento/ — nunca reimplementa esas reglas ni sus
 // umbrales. Un vehículo entra si cualquiera de las dos señales está en alerta; si tiene más de
-// un motivo, aparece una sola vez enumerando todos. No se filtra por `Vehiculo.estado`: un
-// vehículo `fuera-de-servicio` se evalúa igual (design.md Decisión 5) — es justamente lo que
-// hay que ver.
+// un motivo, aparece una sola vez enumerando todos. No se filtra por `Vehiculo.estado`: los
+// vehículos `fuera-de-servicio` se omiten (pedido de Andrea, 2026-12-10): ya no operan, y sus
+// alertas de service/VTV solo hacían ruido en el dashboard. Esto revierte la Decisión 5 original.
 
 export interface AlertasMantenimientoInput {
   vehiculos: Vehiculo[];
@@ -20,6 +20,8 @@ export function alertasMantenimiento({ vehiculos, ahora }: AlertasMantenimientoI
   const resultado: AlertaMantenimientoVehiculo[] = [];
 
   for (const vehiculo of vehiculos) {
+    if (vehiculo.estado === 'fuera-de-servicio') continue;
+
     const motivos: MotivoAlertaMantenimiento[] = [];
 
     const estadoService = estadoServicePreventivo({

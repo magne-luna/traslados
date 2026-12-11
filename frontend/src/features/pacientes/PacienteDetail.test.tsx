@@ -417,25 +417,6 @@ describe('PacienteDetail', () => {
     expect(screen.queryByText(/accesorio de movilidad.*acá admite uno solo/i)).not.toBeInTheDocument();
   });
 
-  it('datos-paciente-por-anio (6.7): el cartel viejo de "sin historial de coberturas" se reemplaza por el de datos por año', () => {
-    renderConQuery(
-      <PacienteDetail
-        paciente={basePaciente}
-        crear={vi.fn()}
-        actualizar={vi.fn()}
-        obrasSociales={[]}
-        obraSocialRepository={buildFakeObraSocialRepository()}
-        documentoRepository={buildFakeDocumentoRepository()}
-        onCreated={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-
-    expect(screen.queryByText(/no hay historial de coberturas/i)).not.toBeInTheDocument();
-    const notas = screen.getAllByRole('note').map((n) => n.textContent ?? '');
-    expect(notas.some((t) => /por año/i.test(t) && /Cobertura del\s+Paciente/.test(t))).toBe(true);
-  });
-
   it('ya no hay cartel de modelo de datos en Personas a Cargo: la única discrepancia (teléfono) está resuelta', () => {
     renderConQuery(
       <PacienteDetail
@@ -451,34 +432,6 @@ describe('PacienteDetail', () => {
     );
 
     expect(screen.queryByText(/falta teléfono.*teléfono alternativo/i)).not.toBeInTheDocument();
-  });
-
-  // tasks.md 5.1 (integracion-pacientes), design.md D9 #8/#10/#7: cartel agrupado con los campos
-  // que no persisten o degradan al leer/escribir contra pacientes.paciente. El formato del
-  // identificador de afiliado (#1) salió de este cartel en tasks.md 8.3 — ya persiste (ver el test
-  // "ya NO muestra..." más abajo).
-  it('muestra un cartel agrupado con las discrepancias de amparo judicial, nullables y diagnóstico JSONB', () => {
-    renderConQuery(
-      <PacienteDetail
-        paciente={basePaciente}
-        crear={vi.fn()}
-        actualizar={vi.fn()}
-        obrasSociales={[]}
-        obraSocialRepository={buildFakeObraSocialRepository()}
-        documentoRepository={buildFakeDocumentoRepository()}
-        onCreated={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((nota) => /aclaración del amparo judicial/i.test(nota.textContent ?? ''));
-    if (!cartel) throw new Error('No se encontró el cartel agrupado de discrepancias (tasks.md 5.1)');
-    expect(cartel).toHaveTextContent(/fecha de nacimiento/i);
-    expect(cartel).toHaveTextContent(/cuil del titular/i);
-    expect(cartel).toHaveTextContent(/nullable en la base/i);
-    expect(cartel).toHaveTextContent(/diagnóstico/i);
-    expect(cartel).toHaveTextContent(/jsonb/i);
   });
 
   // tasks.md 8.3: la discrepancia #1 (formato del identificador de afiliado) quedó resuelta —
@@ -498,29 +451,6 @@ describe('PacienteDetail', () => {
     );
 
     expect(screen.queryByText(/no se persiste \(IN-01/i)).not.toBeInTheDocument();
-  });
-
-  // tasks.md 5.2 (integracion-pacientes), design.md D3/D9 #2: cartel separado sobre el gateo por
-  // el módulo Obras Sociales del número de afiliado.
-  it('muestra un cartel separado avisando que el número de afiliado depende del permiso de Obras Sociales', () => {
-    renderConQuery(
-      <PacienteDetail
-        paciente={basePaciente}
-        crear={vi.fn()}
-        actualizar={vi.fn()}
-        obrasSociales={[]}
-        obraSocialRepository={buildFakeObraSocialRepository()}
-        documentoRepository={buildFakeDocumentoRepository()}
-        onCreated={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((nota) => /si la cuenta no tiene permiso/i.test(nota.textContent ?? ''));
-    if (!cartel) throw new Error('No se encontró el cartel del número de afiliado (tasks.md 5.2)');
-    expect(cartel).toHaveTextContent(/módulo obras sociales/i);
-    expect(cartel).toHaveTextContent(/no significa que el paciente no tenga afiliado cargado/i);
   });
 
   it('agregar una dirección persiste vía actualizar()', async () => {
@@ -671,33 +601,6 @@ describe('PacienteDetail', () => {
     await user.click(screen.getByRole('button', { name: /quitar terapia/i }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  // documentos-checklist-por-actividad (tasks.md 8.5, design.md Checkpoint (h)): la asociación
-  // documento↔actividad (agrupacionId, futura columna `direccion_id` sobre `pacientes.documentos`)
-  // todavía no tiene respaldo en el modelo real de la BD — mismo mecanismo (AvisoModeloDatos) que ya
-  // usan las secciones de Direcciones/CUD/Personas a cargo.
-  it('muestra un AvisoModeloDatos en la sección de documentación sobre la asociación documento↔actividad (tasks.md 8.5)', async () => {
-    renderConQuery(
-      <PacienteDetail
-        paciente={basePaciente}
-        crear={vi.fn()}
-        actualizar={vi.fn()}
-        obrasSociales={[]}
-        obraSocialRepository={buildFakeObraSocialRepository()}
-        documentoRepository={buildFakeDocumentoRepository()}
-        onCreated={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-
-    const tituloDocumentacion = await screen.findByRole('heading', { name: /checklist documental/i });
-    const seccionDocumentacion = tituloDocumentacion.closest('section');
-    if (!seccionDocumentacion) throw new Error('No se encontró la <section> de "Checklist documental"');
-    const avisos = within(seccionDocumentacion).getAllByRole('note');
-    const aviso = avisos.find((a) => /actividad/i.test(a.textContent ?? ''));
-    expect(aviso).toBeTruthy();
-    expect(aviso?.textContent ?? '').toMatch(/direccion_id|pacientes\.documentos/i);
   });
 
   // Triangulación de 8.5: el aviso no depende del estado de carga de PacienteDocumentos — sigue
@@ -888,40 +791,6 @@ describe('PacienteDetail — sección Destinos habituales (RF-110)', () => {
     );
 
     expect(screen.queryByRole('heading', { name: /destinos habituales/i })).not.toBeInTheDocument();
-  });
-});
-
-// documentos-checklist-items-por-actividad (tasks.md 8.4, design.md Checkpoint (f)): supuesto
-// pendiente de confirmar, un tema distinto del AvisoModeloDatos ya existente de arriba (ese habla
-// de la columna `direccion_id`; este habla de si el CONTENIDO del checklist varía por tipo de
-// actividad) — no reemplaza ni repite el texto de ninguno de los dos avisos que ya conviven en esta
-// sección (tasks.md 8.4: "nunca dos carteles que repitan el mismo texto").
-describe('PacienteDetail — aviso sobre el supuesto de ítems por tipo de actividad sin confirmar (tasks.md 8.4)', () => {
-  it('muestra un aviso en la sección de documentación señalando que la configuración por tipo de actividad es un supuesto del equipo, sin confirmar con la clienta', async () => {
-    renderConQuery(
-      <PacienteDetail
-        paciente={basePaciente}
-        crear={vi.fn()}
-        actualizar={vi.fn()}
-        obrasSociales={[]}
-        obraSocialRepository={buildFakeObraSocialRepository()}
-        documentoRepository={buildFakeDocumentoRepository()}
-        onCreated={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    );
-
-    const tituloDocumentacion = await screen.findByRole('heading', { name: /checklist documental/i });
-    const seccionDocumentacion = tituloDocumentacion.closest('section');
-    if (!seccionDocumentacion) throw new Error('No se encontró la <section> de "Checklist documental"');
-
-    const avisos = within(seccionDocumentacion).getAllByRole('note');
-    const avisoSupuesto = avisos.find((a) => /tipo de actividad/i.test(a.textContent ?? ''));
-    expect(avisoSupuesto).toBeTruthy();
-    expect(avisoSupuesto?.textContent ?? '').toMatch(/sin confirmar|no confirmad/i);
-
-    // No repite el texto del AvisoModeloDatos ya existente (direccion_id) — distinto tema.
-    expect(avisoSupuesto?.textContent ?? '').not.toMatch(/direccion_id/);
   });
 });
 

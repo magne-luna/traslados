@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AvisoModeloDatos, AvisoSoloLectura, Button, Chip, Section } from '../../design-system/components';
+import { AvisoSoloLectura, Button, Chip, Section } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { generateId } from '../../shared/lib/id';
 import { agregarParada, quitarParada } from '../../shared/lib/hojas-de-ruta/paradasHelpers';
@@ -153,14 +153,6 @@ export function HojaDeRutaPage({
           PacientesPage. */}
       <AvisoSoloLectura />
 
-      <AvisoModeloDatos>
-        El modelo real (Traslados-Modelo-Datos.docx) no tiene entidad "Hoja de Ruta" y su
-        "Historial de Recorridos" no tiene campo Conductor — <code>conductorId</code> es un campo
-        agregado en este frontend, pendiente de confirmar con el dueño del docx (design.md
-        Discrepancias 1 y 2). Tampoco tiene tipo de transporte (flota propia / Uber / remis) ni
-        agencia de remis: se agregaron para registrar los viajes tercerizados (RN-HR-05).
-      </AvisoModeloDatos>
-
       <div className="flex flex-wrap items-end gap-md">
         <div className="flex flex-col gap-xs">
           <label htmlFor={`${formId}-fecha`} className="font-body text-[12px] font-semibold text-muted">
@@ -218,13 +210,6 @@ export function HojaDeRutaPage({
           </div>
         )}
       </div>
-
-      {hojaDelDia && (
-        <AvisoModeloDatos>
-          La franja horaria y las notas al pie no existen en el docx — son atributos del agregado
-          "Hoja de Ruta", que en sí tampoco existe en el modelo real (ver cartel de arriba).
-        </AvisoModeloDatos>
-      )}
 
       {error && <Alert tone="danger">{error}</Alert>}
 

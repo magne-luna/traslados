@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BajaLogicaControl } from '../../shared/components/BajaLogicaControl';
 import { EliminarEntidadControl } from '../../shared/components/EliminarEntidadControl';
 import type { ResultadoEliminacion } from '../../shared/lib/eliminacion/eliminacion';
-import { AvisoModeloDatos, AvisoPendienteCliente, Chip, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
+import { AvisoPendienteCliente, Chip, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import type { DocumentoRepository } from '../../shared/lib/documentos/DocumentoRepository';
 import type { ObraSocialRepository } from '../../shared/lib/obrasSociales/ObraSocialRepository';
@@ -237,23 +237,8 @@ export function PacienteDetail({
           El formato del identificador de afiliado (#1) salió de este cartel: ya no es un dato del
           paciente, se muestra derivado (solo lectura) de ObraSocial.formatoAfiliado — RF-106,
           ver openspec/changes/integracion-obra-social/design.md D12. */}
-      <AvisoModeloDatos>
-        La <strong>aclaración del amparo judicial</strong> no tiene columna: se pierde al recargar
-        la página. <strong>Fecha de nacimiento</strong>, <strong>CUIL del titular</strong> y el{' '}
-        <strong>DNI</strong> de cada persona a cargo son nullable en la base — si faltan, se
-        muestran vacíos en vez de un error. El <strong>diagnóstico</strong> se guarda como JSON
-        (`clinicos.diagnostico JSONB`), no como texto plano.
-      </AvisoModeloDatos>
-
       {/* tasks.md 5.2 (integracion-pacientes), design.md D3/D9 #2: cartel separado — el número de
           afiliado depende de un permiso de otro módulo, no del de Pacientes. */}
-      <AvisoModeloDatos>
-        El número de afiliado vive en el <strong>módulo Obras Sociales</strong> (
-        `obra_social.coberturas_paciente`), no en Pacientes. Si la cuenta no tiene permiso de
-        lectura sobre Obras Sociales, este campo se muestra vacío — no significa que el paciente no
-        tenga afiliado cargado.
-      </AvisoModeloDatos>
-
       {paciente && (
         <>
           {sectionError && <Alert tone="danger">{sectionError}</Alert>}
@@ -263,10 +248,6 @@ export function PacienteDetail({
             title="Certificado Único de Discapacidad (CUD)"
             action={estado && <Chip kind={CUD_CHIP_KIND[estado]}>{CUD_CHIP_LABEL[estado]}</Chip>}
           >
-            <AvisoModeloDatos>
-              El docx guarda un campo booleano propio del CUD para esta condición; acá se calcula al
-              vuelo (`estadoCud`) a partir de la fecha de vencimiento, no se persiste.
-            </AvisoModeloDatos>
             <div className="mt-md">
               <CudFields value={paciente.cud} onChange={handleCudChange} />
             </div>
@@ -275,22 +256,10 @@ export function PacienteDetail({
           <Section label="Datos sensibles" title="Personas a cargo">
             {/* Discrepancia nueva (2026-08-05, pedido directo de la usuaria, fuera del docx): ver
                 knowledge-base/04_modelo_de_datos.md §Discrepancias, entrada "Personas a Cargo". */}
-            <AvisoModeloDatos>
-              El campo <strong>Parentesco</strong> no existe en el docx — se agregó a pedido directo
-              de la usuaria (padre/madre/tutor legal/otro).
-            </AvisoModeloDatos>
             <PersonasACargoEditor personasACargo={paciente.personasACargo} onChange={handlePersonasACargoChange} />
           </Section>
 
           <Section label="Traslados" title="Direcciones">
-            <AvisoModeloDatos>
-              El docx separa "Direcciones" (catálogo: calle + tipo de lugar) de "Recorridos" (entidad
-              aparte: dirección inicial/final + día de la semana + hora). Acá están fusionados en un
-              solo objeto `Direccion` con `dias`/`horario` opcionales que no existen en el docx. El
-              campo <strong>Descripción</strong> tampoco existe en el docx — se agregó a pedido
-              directo de la usuaria para diferenciar dos direcciones del mismo tipo (ej. dos
-              "Terapia").
-            </AvisoModeloDatos>
             <DireccionesEditor
               direcciones={paciente.direcciones}
               onChange={handleDireccionesChange}
@@ -314,13 +283,6 @@ export function PacienteDetail({
                 en pacientes.documentos todavía — ver knowledge-base/04_modelo_de_datos.md
                 §Discrepancias, entrada "Documentación del paciente por actividad — sin columna
                 real". */}
-            <AvisoModeloDatos>
-              La asociación de un documento con una actividad (escuela, terapia, club) todavía no
-              tiene respaldo en el modelo real de la base: <strong>`pacientes.documentos`</strong>{' '}
-              no tiene ninguna columna de dirección/actividad hoy. La futura columna{' '}
-              <strong>`direccion_id`</strong> queda documentada como guía (Checkpoint (h)), a
-              aplicarse en el change de integración documental.
-            </AvisoModeloDatos>
             {/* documentos-transferencia-actividad (tasks.md §7, design.md D5, `documento-avisos-
                 modelo-datos` spec): la clienta pidió que "marcar una actividad" lleve a su
                 documentación, y prometió un video mostrando el flujo — el video todavía no llegó
@@ -343,16 +305,6 @@ export function PacienteDetail({
                 feedback textual de Andrea Pastor, a diferencia de los otros refinamientos de esta
                 pantalla. Se retira (o se reescribe como confirmado) recién con veredicto real —
                 tasks.md 8.5. */}
-            <AvisoModeloDatos>
-              Cada bloque de actividad puede sumar, además de los ítems de la obra social, ítems
-              propios de su <strong>tipo de actividad</strong> (escuela, escuela especial, terapia,
-              CET, otro — configurables en "Documentación por Actividad"). Que la documentación
-              exigida varíe según el tipo de actividad es un <strong>supuesto del equipo</strong>,{' '}
-              <strong>sin confirmar</strong> todavía con la clienta con una respuesta textual — ver
-              `knowledge-base/05_reglas_de_negocio.md` (nota sobre RN-FA-08/RN-FA-10). Mientras nadie
-              configure ítems para ningún tipo, esta pantalla se ve y se comporta exactamente igual
-              que antes.
-            </AvisoModeloDatos>
             <PacienteDocumentos
               pacienteId={paciente.id}
               pacienteNombre={nombreCompleto(paciente)}

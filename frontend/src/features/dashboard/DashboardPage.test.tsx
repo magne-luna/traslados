@@ -136,7 +136,7 @@ function buildRepositorios() {
 }
 
 describe('DashboardPage', () => {
-  it('renderiza el cartel de discrepancias, el panel del día, las tarjetas y los dos reportes', async () => {
+  it('renderiza el panel del día, las tarjetas y los dos reportes', async () => {
     const repos = buildRepositorios();
     renderConQuery(
       <MemoryRouter>
@@ -146,7 +146,6 @@ describe('DashboardPage', () => {
 
     await waitFor(() => expect(screen.queryAllByText(/cargando/i)).toHaveLength(0));
 
-    expect(screen.getByRole('note')).toBeInTheDocument();
     expect(screen.getByText(/recorridos de hoy/i)).toBeInTheDocument();
     expect(screen.getAllByText(/facturas en mora/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/facturado vs\. cobrado/i)).toBeInTheDocument();

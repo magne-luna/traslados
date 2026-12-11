@@ -132,19 +132,6 @@ describe('PresupuestoResumen — prestación asociada (D9)', () => {
     expect(screen.getByText('Kinesiología')).toBeInTheDocument();
   });
 
-  it('con prestacionId presente: muestra el AvisoModeloDatos referenciando la discrepancia #13 reabierta (2026-08-16) — por-prestacion sin desglose, general con desglose', () => {
-    const presupuestoConPrestacion: Presupuesto = { ...presupuestoMartina, prestacionId: 'prestacion-kine' };
-
-    render(<PresupuestoResumen presupuesto={presupuestoConPrestacion} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);
-
-    // tasks.md 9.3 sumó un segundo cartel siempre visible (vigencia, Discrepancia 1) — ya no es
-    // el único `note` de la pantalla, así que se busca el específico de la #13 entre todos.
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((n) => /discrepancia #13/i.test(n.textContent ?? ''));
-    if (!cartel) throw new Error('No se encontró el cartel de la discrepancia #13');
-    expect(cartel).toHaveTextContent(/por prestación/i);
-    expect(cartel).toHaveTextContent(/general/i);
-  });
 });
 
 // Gateo de escritura (gateo-facturacion, tasks.md 2.2, design.md D1/D4). "Editar datos" queda
@@ -319,28 +306,4 @@ describe('PresupuestoResumen — vigencia, CD/SD y datos de traslado (tasks.md 8
     expect(screen.getAllByText('Sin cargar').length).toBeGreaterThan(1);
   });
 
-  // tasks.md 9.3, design.md §Discrepancias #1: la regla dura del proyecto exige el cartel en las
-  // DOS pantallas listadas por el design (PresupuestoForm ya lo tenía desde Fase 8;
-  // PresupuestoResumen —la vista de solo lectura de PresupuestoDetail— no lo tenía).
-  it('vigencia cargada: muestra el AvisoModeloDatos de vigencia (Discrepancia 1 del design, tasks.md 9.3)', () => {
-    const presupuesto: Presupuesto = { ...presupuestoMartina, vigenciaDesde: '2026-02-01', vigenciaHasta: '2027-01-31' };
-    render(<PresupuestoResumen presupuesto={presupuesto} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);
-
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((n) => /vigencia/i.test(n.textContent ?? '') && /docx/i.test(n.textContent ?? ''));
-    if (!cartel) throw new Error('No se encontró el cartel de vigencia (Discrepancia 1, tasks.md 9.3)');
-  });
-
-  // tasks.md 9.3, design.md §Discrepancias #4.
-  it('con datosTraslado cargado: muestra el AvisoModeloDatos del bloque de datos de traslado (Discrepancia 4 del design, tasks.md 9.3)', () => {
-    const presupuesto: Presupuesto = {
-      ...presupuestoMartina,
-      datosTraslado: { origenIda: 'San Martín 123', diasSemana: [] },
-    };
-    render(<PresupuestoResumen presupuesto={presupuesto} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);
-
-    const notas = screen.getAllByRole('note');
-    const cartel = notas.find((n) => /datos de traslado/i.test(n.textContent ?? '') && /docx/i.test(n.textContent ?? ''));
-    if (!cartel) throw new Error('No se encontró el cartel de datos de traslado (Discrepancia 4, tasks.md 9.3)');
-  });
 });

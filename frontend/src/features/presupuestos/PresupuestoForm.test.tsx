@@ -197,55 +197,6 @@ describe('PresupuestoForm', () => {
     });
   });
 
-  it('muestra el AvisoModeloDatos de archivo único (Discrepancia 1, NO multi-documento)', () => {
-    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[martina]} obrasSociales={[osecac]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
-
-    const notas = screen.getAllByRole('note');
-    expect(notas.some((nota) => /un solo archivo/i.test(nota.textContent ?? ''))).toBe(true);
-  });
-
-  // tasks.md 5.1, design.md D5/D13#1: el cartel más importante del change — el archivo elegido
-  // todavía no se sube ni se persiste contra la base real (solo queda en el navegador). Un único
-  // cartel agrupa esta advertencia con la ya existente de "archivo único" (mismo campo, mismo
-  // grupo temático — no uno por campo). Desde tasks.md 8.2-8.4 (presupuestos-vigencia-datos-
-  // traslado-vista-previa) el formulario tiene OTROS AvisoModeloDatos propios (vigencia, datos de
-  // traslado) — cada uno de un tema distinto (regla dura del proyecto: una discrepancia por
-  // cartel), así que el criterio pasa de "un único note en todo el form" a "un único cartel para
-  // el tema archivo".
-  it('muestra un único cartel agrupado (del tema archivo) avisando que el archivo elegido todavía no se guarda en el servidor (D5)', () => {
-    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[martina]} obrasSociales={[osecac]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
-
-    const notas = screen.getAllByRole('note');
-    const cartelesDeArchivo = notas.filter((nota) => /todavía no se guarda en el servidor/i.test(nota.textContent ?? ''));
-    expect(cartelesDeArchivo).toHaveLength(1);
-    expect(cartelesDeArchivo[0]).toHaveTextContent(/un solo archivo/i);
-  });
-
-  // Triangulación: el cartel del archivo se mantiene único incluso en modo edición, con un archivo
-  // ya "cargado" en los valores iniciales (round-trip de lectura, D5) — no se duplica ni desaparece.
-  it('el cartel del archivo se mantiene único también en modo edición con un archivo ya precargado', () => {
-    render(
-      <PresupuestoForm
-        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
-        pacientes={[martina]}
-        obrasSociales={[osecac]}
-        initial={{
-          pacienteId: 'paciente-martina',
-          obraSocialId: 'osecac',
-          monto: 150_000,
-          fechaEmision: '2026-06-01',
-          archivo: { nombre: 'presupuesto-facundo.pdf', cargadoEn: '2026-06-01' },
-        }}
-        onSubmit={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-
-    const notas = screen.getAllByRole('note');
-    const cartelesDeArchivo = notas.filter((nota) => /todavía no se guarda en el servidor/i.test(nota.textContent ?? ''));
-    expect(cartelesDeArchivo).toHaveLength(1);
-  });
-
   it('el input de archivo es de un único archivo, no un checklist', () => {
     render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[martina]} obrasSociales={[osecac]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
 

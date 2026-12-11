@@ -334,17 +334,6 @@ describe('RecorridoMapa', () => {
     });
   });
 
-  // El geocoding real ya está implementado (RF-701): si una hoja del repository real no tiene
-  // coordenadas, es porque la dirección no se geocodificó todavía (o falló), no una limitación de
-  // diseño — el cartel debe guiar a editar la dirección, distinto del estado vacío genérico.
-  it('explica que falta geocodificar la dirección cuando la hoja viene del repository real', async () => {
-    await renderMapa([parada('a', undefined)], { desdeRepositoryReal: true });
-
-    expect(screen.getByText(/geocoding/i)).toBeInTheDocument();
-    expect(screen.getByText(/editá la dirección/i)).toBeInTheDocument();
-    expect(screen.queryByText(/no hay paradas con coordenadas/i)).not.toBeInTheDocument();
-  });
-
   it('mantiene el estado vacío genérico (sin aviso de diseño) para hojas que no vienen del repository real', async () => {
     await renderMapa([parada('a', undefined)]);
 

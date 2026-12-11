@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AvisoModeloDatos, Button, Chip, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
+import { Button, Chip, Section, VolverAlListadoButton, VolverAlListadoLink } from '../../design-system/components';
 import { Alert, Pill } from '../../design-system/feedback';
 import { Card } from '../../design-system/layout';
 import { generateId } from '../../shared/lib/id';
@@ -209,12 +209,6 @@ export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepositor
               </div>
             )}
 
-            <AvisoModeloDatos>
-              El catálogo de accesorios vive en el schema `pacientes` (`pacientes.accesorios`), pero
-              se lee y valida acá sin depender de tu permiso del módulo Pacientes — mismo chequeo
-              único del módulo Vehículos que gastos y mantenimiento.
-            </AvisoModeloDatos>
-
             {vehiculo.notas && <p className="m-0 font-body text-[13px] text-muted">{vehiculo.notas}</p>}
 
             <div className="flex justify-end">
@@ -253,13 +247,6 @@ export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepositor
           {sectionError && <Alert tone="danger">{sectionError}</Alert>}
 
           <Section label="Mantenimiento" title="Service y habilitaciones">
-            <AvisoModeloDatos>
-              Las habilitaciones VTV/RTO de arriba se derivan del historial de abajo (una
-              intervención preventiva con subtipo VTV o RTO define el próximo vencimiento) — no son
-              un dato aparte. El kilometraje y el último service sí siguen siendo campos propios de
-              Vehículo, no derivados del historial: esa es la parte de la divergencia con el docx
-              que no se resolvió.
-            </AvisoModeloDatos>
             <VehiculoMantenimiento vehiculo={vehiculo} />
           </Section>
 
@@ -272,11 +259,6 @@ export function VehiculoDetail({ vehiculo, crear, actualizar, documentoRepositor
           </Section>
 
           <Section label="Gastos" title="Registro de gastos">
-            <AvisoModeloDatos>
-              En el docx, Gastos de Vehículo vive bajo el módulo "facturacion". Acá se gestiona
-              íntegro dentro de "vehiculos": la Edge Function hace un único chequeo de permiso del
-              módulo Vehículos — no hace falta `facturacion: read` para ver ni cargar gastos.
-            </AvisoModeloDatos>
             <GastosVehiculo gastos={vehiculo.gastos} onAgregar={handleAgregarGasto} />
           </Section>
 

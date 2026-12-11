@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { AvisoModeloDatos, Button, CamposSoloLectura, InlineIcon, Overlay, buttonClassName } from '../../design-system/components';
+import { Button, CamposSoloLectura, InlineIcon, Overlay, buttonClassName } from '../../design-system/components';
 import { Alert } from '../../design-system/feedback';
 import { Field, Select, Input } from '../../design-system/form';
 import { CardForm } from '../../design-system/layout';
@@ -389,49 +389,19 @@ export function AutorizacionForm({
           guarda en el servidor" — ya no es cierto, el archivo se sube de verdad (D3/D5). Lo que
           sigue vigente (y sigue siendo una discrepancia real con lo que asumía CHANGES.md) es que
           el docx modela un solo "Archivo" por autorización, no un checklist multi-documento. */}
-      <AvisoModeloDatos>
-        El modelo real (docx) tiene un solo archivo por autorización, no un checklist
-        multi-documento como asumía originalmente <code>CHANGES.md</code>.
-      </AvisoModeloDatos>
-
       {/* tasks.md 5.3, design.md D13#6: montoAutorizado/vigenciaDesde ya NO son "pendientes de
           confirmar con backend" — son columnas reales desde C-06. Lo que sigue vigente es que el
           docx no las modela (se agregaron para validar RN-PA-01/RN-PA-02). */}
-      <AvisoModeloDatos>
-        <strong>Monto autorizado</strong> y <strong>Fecha de vigencia</strong> no existen en el
-        docx original (que solo modela Fecha de respuesta): se agregaron para poder validar
-        RN-PA-01 y RN-PA-02. Ya son columnas reales en la base desde <code>C-06</code>, así que
-        quedaron confirmadas con backend — el frontend no las está inventando.
-      </AvisoModeloDatos>
-
       {/* tasks.md 9.3, design.md §Discrepancias #2/#3/#5 (presupuestos-vigencia-datos-traslado-
           vista-previa): tres campos nuevos de este change, ninguno en el docx original — agrupados
           en un solo cartel, mismo criterio que los dos de arriba. `PresupuestoForm` ya tiene sus
           carteles equivalentes desde la Fase 8 de ese change. */}
-      <AvisoModeloDatos>
-        <strong>Vigencia hasta</strong>, <strong>Con dependencia (CD)</strong> y el{' '}
-        <strong>tipo de archivo</strong> del adjunto tampoco están en el docx original: completan
-        el par pedido/concedido de vigencia y dependencia con el presupuesto, y el tipo de archivo
-        permite previsualizar el adjunto sin adivinarlo por la extensión del nombre.
-      </AvisoModeloDatos>
-
       {/* autorizacion-mensual (tasks.md 6a.6, design.md D9/OQ-1/OQ-2): a diferencia de los 3
           carteles de arriba (discrepancias de CAMPOS contra el docx), este es sobre una regla de
           negocio sin resolver — mismo componente (`AvisoModeloDatos`) por decisión explícita de
           D9 ("la pregunta va a knowledge-base/10_preguntas_abiertas.md ... y a AvisoModeloDatos en
           AutorizacionForm"), no `AvisoPendienteCliente` (reservado para el otro patrón ya en uso,
           `PacienteDetail.tsx`). Se retira cuando Andrea conteste OQ-1/OQ-2. */}
-      <AvisoModeloDatos>
-        El trigger que valida <strong>Monto autorizado</strong> contra el presupuesto (RN-PA-01)
-        NO cambió con este mes: sigue comparando esta fila contra <code>presupuesto.monto</code>{' '}
-        completo. Con varios meses por presupuesto no está confirmado si ese monto es un tope{' '}
-        <strong>mensual</strong>, el <strong>total del período</strong> autorizado, o si no hay
-        relación directa entre ambos (OQ-1). Tampoco se exige todavía que{' '}
-        <strong>Vigencia desde/hasta</strong> de este mes queden contenidas en el mes calendario
-        elegido (OQ-2) — es una suposición sin confirmar, no una regla aplicada. Ver{' '}
-        <code>knowledge-base/10_preguntas_abiertas.md</code>. <strong>Decisor: Andrea.</strong>
-      </AvisoModeloDatos>
-
       {/* gateo-facturacion (design.md D3, tasks.md 3.2): un solo envoltorio cubre todo el bloque
           de campos. NO cubre la barra de acciones — Cancelar debe seguir operativo. */}
       <CamposSoloLectura>

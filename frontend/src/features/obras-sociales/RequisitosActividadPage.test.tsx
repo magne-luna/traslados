@@ -143,16 +143,6 @@ describe('RequisitosActividadPage', () => {
     expect(screen.getByText(/modo solo lectura/i)).toBeInTheDocument();
   });
 
-  it('muestra el aviso del catálogo compartido (heredado de ChecklistEditor) y el aviso propio de "global por tipo"', async () => {
-    const repository = buildRepository();
-
-    renderConPermiso(true, repository);
-    await tabEscuela();
-
-    expect(screen.getByText(/catálogo de tipos de documento compartido/i)).toBeInTheDocument();
-    expect(screen.getByText(/global por tipo de actividad/i)).toBeInTheDocument();
-  });
-
   it('si falla el guardado, revierte el cambio optimista y muestra el error', async () => {
     const user = userEvent.setup();
     const actualizar = vi.fn().mockRejectedValue(new Error('No tenés permiso para modificar la documentación por tipo de actividad.'));

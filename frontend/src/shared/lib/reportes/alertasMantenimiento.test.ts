@@ -88,4 +88,19 @@ describe('alertasMantenimiento', () => {
     ];
     expect(alertasMantenimiento({ vehiculos, ahora: AHORA })).toEqual([]);
   });
+
+  it('un vehículo fuera de servicio no aparece aunque tenga service vencido o VTV vencida', () => {
+    const vencido = { kilometraje: 20_000, kilometrajeUltimoService: 0, fechaUltimoService: '2020-01-01' };
+    const vehiculos = [
+      vehiculo({ id: 'fs', estado: 'fuera-de-servicio', ...vencido }),
+      vehiculo({
+        id: 'fs-vtv',
+        estado: 'fuera-de-servicio',
+        habilitaciones: [{ tipo: 'vtv', fechaEmision: '2020-01-01', fechaVencimiento: '2021-01-01' }],
+      }),
+      vehiculo({ id: 'ok', estado: 'habilitado', ...vencido }),
+    ];
+    const resultado = alertasMantenimiento({ vehiculos, ahora: AHORA });
+    expect(resultado.map((a) => a.vehiculoId)).toEqual(['ok']);
+  });
 });
