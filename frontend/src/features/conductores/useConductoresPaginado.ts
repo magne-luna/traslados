@@ -21,12 +21,15 @@ export interface UseConductoresPaginadoResult extends UsePaginaListadoResult<Con
 // hook sigue existiendo tal cual — lo sigue usando `HojaDeRutaPage` para su selector de
 // conductores con el padrón COMPLETO. Este hook es exclusivo de ConductoresPage, la única
 // pantalla que muestra el listado paginado en sí. Mismo patrón exacto que `usePacientesPaginado`.
-export function useConductoresPaginado(repository: ConductorRepository): UseConductoresPaginadoResult {
+export function useConductoresPaginado(
+  repository: ConductorRepository,
+  { incluirFueraDeServicio = false }: Pick<FiltrosConductor, 'incluirFueraDeServicio'> = {},
+): UseConductoresPaginadoResult {
   const listado = usePaginaListado<Conductor, FiltrosConductor>({
     listPage: repository.listPage,
     clave: claves.conductores.pagina,
     tamanio: TAMANIO_PAGINA,
-    construirFiltros: (busqueda) => ({ busqueda }),
+    construirFiltros: (busqueda) => ({ busqueda, incluirFueraDeServicio }),
   });
 
   const queryClient = useQueryClient();

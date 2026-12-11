@@ -2,7 +2,7 @@ import { supabase } from '../supabaseClient';
 import type { ActualizacionConductor, Conductor, NuevoConductor } from '../../types/conductor';
 import type { Pagina, RangoPagina } from '../../types/paginacion';
 import type { ConductorRepository, FiltrosConductor } from './ConductorRepository';
-import { ensamblarConductor, toActualizarConductorPayload, toCrearConductorPayload } from './conductorMapping';
+import { ensamblarConductor, toActualizarConductorPayload, toCrearConductorPayload, toEstadoConductorRow } from './conductorMapping';
 import { construirFiltroBusqueda } from '../paginacion/construirFiltroBusqueda';
 import { rangoSupabase } from '../paginacion/rangoSupabase';
 import { CONFIG_ELIMINACION, eliminarEntidad } from '../eliminacion/eliminacion';
@@ -75,6 +75,8 @@ async function listarConductoresPagina(query: RangoPagina & { filtros: FiltrosCo
     .order('nombre', { ascending: true })
     .order('id', { ascending: true })
     .range(desde, hasta);
+
+  if (!filtros.incluirFueraDeServicio) consulta = consulta.eq('estado', toEstadoConductorRow('operando'));
 
   const filtro = construirFiltroBusqueda(filtros.busqueda, COLUMNAS_BUSQUEDA_CONDUCTOR);
   if (filtro) {

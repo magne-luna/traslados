@@ -95,8 +95,10 @@ export const mockConductorRepository: ConductorRepository = {
 
   async listPage({ pagina, tamanio, filtros }) {
     const filtro = construirFiltroBusqueda(filtros.busqueda, COLUMNAS_BUSQUEDA_CONDUCTOR);
-    const todos = ordenarConductores(readStore()).filter((conductor) =>
-      matcheaFiltroBusqueda(valoresBuscables(conductor), filtro),
+    const todos = ordenarConductores(readStore()).filter(
+      (conductor) =>
+        (filtros.incluirFueraDeServicio || conductor.estado !== 'fuera-de-servicio') &&
+        matcheaFiltroBusqueda(valoresBuscables(conductor), filtro),
     );
     const { desde, hasta } = rangoSupabase({ pagina, tamanio });
     const items = todos.slice(desde, hasta + 1);

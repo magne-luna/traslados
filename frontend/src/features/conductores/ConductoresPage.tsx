@@ -25,7 +25,9 @@ interface ConductoresPageProps {
 // de HojaDeRutaPage. No hay router anidado — mismo patrón que VehiculosPage/PacientesPage.
 export function ConductoresPage({ documentoRepository }: ConductoresPageProps) {
   const repository = useConductorRepository();
-  const listado = useConductoresPaginado(repository);
+  // Por defecto solo operando; el tilde suma los fuera de servicio (mismo criterio que Vehículos).
+  const [incluirFueraDeServicio, setIncluirFueraDeServicio] = useState(false);
+  const listado = useConductoresPaginado(repository, { incluirFueraDeServicio });
   const [view, setView] = useState<View>({ kind: 'list' });
 
   // `ConductorDetail` lee directo del prop `conductor` (resumen, form, asignación semanal) — no
@@ -79,6 +81,8 @@ export function ConductoresPage({ documentoRepository }: ConductoresPageProps) {
         tamanio={listado.tamanio}
         total={listado.total}
         onCambiarPagina={listado.irAPagina}
+        incluirFueraDeServicio={incluirFueraDeServicio}
+        onIncluirFueraDeServicioChange={setIncluirFueraDeServicio}
       />
     </>
   );

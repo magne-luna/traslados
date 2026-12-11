@@ -7,6 +7,7 @@ import { semanaActualIso } from '../../shared/lib/conductores/semanaActualIso';
 import type { Conductor } from '../../shared/types/conductor';
 import { useVehiculoRepository } from '../vehiculos/VehiculoRepositoryContext';
 import { useVehiculos } from '../vehiculos/useVehiculos';
+import { MostrarInactivos } from '../../shared/components/BajaLogicaControl';
 
 interface ConductoresListProps {
   /** SOLO la página actual (paginacion-listados, Fase 3) — nunca el padrón completo. */
@@ -28,6 +29,9 @@ interface ConductoresListProps {
    * mucho `tamanio`) — lo que permite mostrar "Página N de M" sin una segunda consulta. */
   total: number;
   onCambiarPagina: (pagina: number) => void;
+  /** Por defecto el listado trae solo conductores operando; el tilde suma los fuera de servicio. */
+  incluirFueraDeServicio?: boolean;
+  onIncluirFueraDeServicioChange?: (incluir: boolean) => void;
 }
 
 // Pantalla de listado (tasks.md 5.1, US-600; paginacion-listados Fase 3 tasks.md 16.3): estados
@@ -52,6 +56,8 @@ export function ConductoresList({
   tamanio,
   total,
   onCambiarPagina,
+  incluirFueraDeServicio = false,
+  onIncluirFueraDeServicioChange,
 }: ConductoresListProps) {
   const vehiculoRepository = useVehiculoRepository();
   const { vehiculos } = useVehiculos(vehiculoRepository);
@@ -80,6 +86,14 @@ export function ConductoresList({
           onChange={onBusquedaChange}
           placeholder="Buscar por apellido, documento o CUIL…"
           ariaLabel="Buscar conductor"
+        />
+      )}
+
+      {onIncluirFueraDeServicioChange && (
+        <MostrarInactivos
+          label="Mostrar fuera de servicio"
+          checked={incluirFueraDeServicio}
+          onChange={onIncluirFueraDeServicioChange}
         />
       )}
 

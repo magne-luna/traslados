@@ -234,6 +234,41 @@ describe('ConductoresList', () => {
 // Gateo de escritura (gateo-conductores, tasks.md 2.1/2.2). "Nuevo conductor"/"Crear el primer
 // conductor" nunca se ocultan (decisión 1 de la usuaria) — solo quedan deshabilitados. El
 // <button> nativo "Ver detalle" cae dentro del mismo envoltorio de solo lectura que "Editar".
+describe('ConductoresList — filtro "Mostrar fuera de servicio"', () => {
+  it('muestra el tilde apagado por defecto', () => {
+    renderList({ conductores: [perez], total: 1, onIncluirFueraDeServicioChange: vi.fn() });
+    expect(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' })).not.toBeChecked();
+  });
+
+  it('refleja incluirFueraDeServicio y avisa el cambio al tildar', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    renderList({
+      conductores: [perez],
+      total: 1,
+      incluirFueraDeServicio: false,
+      onIncluirFueraDeServicioChange: onChange,
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' }));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('con incluirFueraDeServicio true el tilde aparece marcado', () => {
+    renderList({
+      conductores: [perez, gonzalez],
+      total: 2,
+      incluirFueraDeServicio: true,
+      onIncluirFueraDeServicioChange: vi.fn(),
+    });
+    expect(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' })).toBeChecked();
+  });
+
+  it('el tilde sigue visible sin resultados (si todos están fuera de servicio es la única forma de verlos)', () => {
+    renderList({ conductores: [], total: 0, onIncluirFueraDeServicioChange: vi.fn() });
+    expect(screen.getByRole('checkbox', { name: 'Mostrar fuera de servicio' })).toBeInTheDocument();
+  });
+});
+
 describe('ConductoresList — gateo de escritura', () => {
   it('sin permiso de escritura: "Nuevo conductor" queda visible y no se puede activar', () => {
     renderListConPermiso(false);

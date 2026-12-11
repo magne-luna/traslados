@@ -53,7 +53,7 @@ describe('useConductoresPaginado', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(repository.listPage).toHaveBeenCalledWith({ pagina: 1, tamanio: 20, filtros: { busqueda: '' } });
+    expect(repository.listPage).toHaveBeenCalledWith({ pagina: 1, tamanio: 20, filtros: { busqueda: '', incluirFueraDeServicio: false } });
     expect(result.current.items).toEqual([perez]);
     expect(result.current.total).toBe(1);
   });
@@ -113,5 +113,17 @@ describe('useConductoresPaginado', () => {
 
     await expect(result.current.crear(buildNuevoConductor())).rejects.toThrow('No se pudo guardar.');
     expect(repository.listPage).not.toHaveBeenCalled();
+  });
+
+  it('con incluirFueraDeServicio lo pasa en los filtros de listPage', async () => {
+    const repository = buildFakeRepository();
+    renderHookConQuery(() => useConductoresPaginado(repository, { incluirFueraDeServicio: true }));
+    await waitFor(() =>
+      expect(repository.listPage).toHaveBeenCalledWith({
+        pagina: 1,
+        tamanio: 20,
+        filtros: { busqueda: '', incluirFueraDeServicio: true },
+      }),
+    );
   });
 });

@@ -338,6 +338,24 @@ describe('listPage()', () => {
     expect(llamada?.orFilters).toBeUndefined();
   });
 
+  it('por defecto solo trae conductores operando (.eq estado operando)', async () => {
+    configurarSelect('conductores', 'conductores', () => okConCount([filaConductorEmbed()], 1));
+    await supabaseConductorRepository.listPage({ pagina: 1, tamanio: 20, filtros: { busqueda: '' } });
+    const llamada = calls.find((c) => c.op === 'select');
+    expect(llamada?.eq).toContainEqual(['estado', 'operando']);
+  });
+
+  it('con incluirFueraDeServicio no filtra por estado', async () => {
+    configurarSelect('conductores', 'conductores', () => okConCount([filaConductorEmbed()], 1));
+    await supabaseConductorRepository.listPage({
+      pagina: 1,
+      tamanio: 20,
+      filtros: { busqueda: '', incluirFueraDeServicio: true },
+    });
+    const llamada = calls.find((c) => c.op === 'select');
+    expect(llamada?.eq.some(([columna]) => columna === 'estado')).toBe(false);
+  });
+
   it('un error de PostgREST se traduce con mapearErrorConductor(operacion: "listar")', async () => {
     configurarSelect('conductores', 'conductores', () => fail({ code: '42501', message: 'rls' }));
     await expect(

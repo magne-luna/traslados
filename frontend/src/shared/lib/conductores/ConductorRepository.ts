@@ -11,6 +11,8 @@ import type { Pagina, RangoPagina } from '../../types/paginacion';
 // matchea apellido, nombre, documento o CUIL. Vacío ('') = sin filtro.
 export interface FiltrosConductor {
   busqueda: string;
+  /** Por defecto el listado trae solo conductores operando; con `true` suma los fuera de servicio. */
+  incluirFueraDeServicio?: boolean;
 }
 
 export interface ConductorRepository {
