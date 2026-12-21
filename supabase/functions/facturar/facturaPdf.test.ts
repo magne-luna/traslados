@@ -1,6 +1,13 @@
 // deno test supabase/functions/facturar/facturaPdf.test.ts
 import { assertEquals, assert, assertStringIncludes } from 'jsr:@std/assert@1';
-import { construirFacturaPdf, fechaAr, winAnsi, type DatosFacturaPdf } from './facturaPdf.ts';
+import {
+  construirFacturaPdf,
+  fechaAr,
+  LEYENDA_DEFENSA_CONSUMIDOR_PBA,
+  leyendasPie,
+  winAnsi,
+  type DatosFacturaPdf,
+} from './facturaPdf.ts';
 
 Deno.test('winAnsi: la flecha U+2192 (rompía drawText) pasa a "->"', () => {
   assertEquals(winAnsi('Casa → Escuela'), 'Casa -> Escuela');
@@ -45,6 +52,18 @@ Deno.test('fechaAr: ISO y aaaammdd (vencimiento del CAE de ARCA) se muestran dd/
   assertEquals(fechaAr('2026-08-31'), '31/08/2026');
   assertEquals(fechaAr('20260910'), '10/09/2026');
   assertEquals(fechaAr('—'), '—');
+});
+
+Deno.test('LEYENDA_DEFENSA_CONSUMIDOR_PBA: texto exacto de la Ley 13.987 / Res. 386/2026 (reemplaza al 0800-222-9042)', () => {
+  assertEquals(LEYENDA_DEFENSA_CONSUMIDOR_PBA, 'Orientación al Consumidor Provincia de Buenos Aires 148');
+  assertEquals(winAnsi(LEYENDA_DEFENSA_CONSUMIDOR_PBA), LEYENDA_DEFENSA_CONSUMIDOR_PBA);
+});
+
+Deno.test('leyendasPie: la leyenda de Defensa del Consumidor PBA sale en todo comprobante, sea A, B o C', () => {
+  for (const letra of ['A', 'B', 'C'] as const) {
+    const leyendas = leyendasPie({ ...DATOS, comprobante: { ...DATOS.comprobante, letra } });
+    assert(leyendas.includes(LEYENDA_DEFENSA_CONSUMIDOR_PBA), `falta en factura ${letra}`);
+  }
 });
 
 Deno.test('construirFacturaPdf: con el vencimiento del CAE en aaaammdd (como lo devuelve ARCA) también genera el PDF con QR', async () => {

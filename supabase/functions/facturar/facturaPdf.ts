@@ -70,6 +70,20 @@ function money(n: number): string {
   return `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** Leyenda de Defensa del Consumidor de la Provincia de Buenos Aires (Ley 13.987, Res. 386/2026),
+ * obligatoria desde el 21/11/2026. Reemplaza al viejo 0800-222-9042. La norma la exige en los
+ * comprobantes a consumidor final con domicilio en PBA, pero se imprime en todos: no daña en los
+ * demás y evita depender de la condición de IVA o del domicilio del receptor. */
+export const LEYENDA_DEFENSA_CONSUMIDOR_PBA = 'Orientación al Consumidor Provincia de Buenos Aires 148';
+
+/** Leyendas fijas del pie del comprobante, en orden de impresión. */
+export function leyendasPie(_datos: DatosFacturaPdf): string[] {
+  return [
+    'Comprobante autorizado por ARCA. Verificá su validez escaneando el código QR.',
+    LEYENDA_DEFENSA_CONSUMIDOR_PBA,
+  ];
+}
+
 interface Cursor {
   page: PDFPage;
   y: number;
@@ -291,12 +305,10 @@ export async function construirFacturaPdf(datos: DatosFacturaPdf): Promise<Uint8
   }
   cur.y -= 40;
   texto(cur, barras, { size: 7, font, color: GRIS });
-  cur.y -= 12;
-  texto(cur, 'Comprobante autorizado por ARCA. Verificá su validez escaneando el código QR.', {
-    size: 7,
-    font,
-    color: GRIS,
-  });
+  for (const leyenda of leyendasPie(datos)) {
+    cur.y -= 12;
+    texto(cur, leyenda, { size: 7, font, color: GRIS });
+  }
 
   // El bloque termina debajo de lo que sea más bajo: el texto o el QR.
   cur.y = Math.min(cur.y, yInicioCae + 10 - ladoQr) - 12;
