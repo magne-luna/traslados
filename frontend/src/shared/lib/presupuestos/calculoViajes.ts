@@ -37,7 +37,9 @@ export function calcularKmMensuales({
   kmVuelta,
 }: ParametrosViajes & { kmIda: number; kmVuelta: number }): number {
   validarDiasMensuales(diasMensuales);
-  return diasMensuales * (kmIda + (tieneVuelta ? kmVuelta : 0));
+  // Redondeo a 2 decimales (Andrea, 2026-12-21): sin esto, la coma flotante mostraba
+  // "455.40000000000003 km". El monto se calcula sobre este mismo valor redondeado.
+  return Math.round(diasMensuales * (kmIda + (tieneVuelta ? kmVuelta : 0)) * 100) / 100;
 }
 
 /** Monto mensual estimado del presupuesto = km mensuales × valor del km, truncado a centavos.

@@ -59,6 +59,19 @@ describe('calcularKmMensuales', () => {
     ).toBeCloseTo(195, 5); // 20 * (5.5 + 4.25)
   });
 
+  // Andrea (2026-12-21): el formulario mostraba "455.40000000000003 km".
+  it('redondea a 2 decimales: no arrastra el error de coma flotante (18 × 25.3)', () => {
+    expect(
+      calcularKmMensuales({ diasMensuales: 18, tieneVuelta: true, kmIda: 12.65, kmVuelta: 12.65 }),
+    ).toBe(455.4);
+  });
+
+  it('redondea (no trunca) a 2 decimales', () => {
+    expect(
+      calcularKmMensuales({ diasMensuales: 1, tieneVuelta: false, kmIda: 10.456, kmVuelta: 0 }),
+    ).toBe(10.46);
+  });
+
   it('km en 0 da 0 km mensuales', () => {
     expect(
       calcularKmMensuales({ diasMensuales: 23, tieneVuelta: true, kmIda: 0, kmVuelta: 0 }),
