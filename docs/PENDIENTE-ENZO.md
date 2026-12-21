@@ -103,3 +103,48 @@ año). Change `openspec/changes/datos-paciente-por-anio/`. Código en la rama
 crear un presupuesto con vigencia desde 2027-01-01: solo ofrece las prestaciones de 2027.
 Cambio de obra social: en 2027 → "Cambiar de obra social" desde 2027-08-01 → un presupuesto con
 vigencia 2027-08-01 sale con la obra social nueva.
+
+---
+
+## 4. Datos del emisor en la factura (ARCA producción) — ⏳ pendiente
+
+**Contexto:** desde el 2026-12-21 la facturación emite comprobantes **reales** en ARCA: CUIT
+27234534276 (Andrea Diana Araceli Pastor, Traslados Pastor), punto de venta 5. Los secrets de
+identidad fiscal (`ARCA_AMBIENTE=production`, `ARCA_CUIT`, `ARCA_PTO_VTA`, `ARCA_CERT_B64`,
+`ARCA_KEY_B64`, `ARCA_MINISERVER_*`) ya están cargados en Supabase. El cert y la key están en
+`facturas/produccion/` (no versionados). El cert vence el **2028-12-20**.
+
+**Qué pasa hoy:** el CAE sale bien, pero el PDF de la factura muestra vacíos los datos del emisor
+que no son el CUIT, porque la Edge Function `facturar` los lee de secrets que todavía no existen.
+
+**Qué falta:**
+
+1. Pedirle a Andrea estos datos (están en su constancia de inscripción de ARCA):
+
+   | Secret | Dato | Valor |
+   |---|---|---|
+   | `ARCA_EMISOR_RAZON_SOCIAL` | Razón social tal como figura en ARCA | ⏳ |
+   | `ARCA_EMISOR_DOMICILIO` | Domicilio fiscal | ⏳ |
+   | `ARCA_EMISOR_IIBB` | Nº de Ingresos Brutos | ⏳ |
+   | `ARCA_EMISOR_INICIO_ACT` | Fecha de inicio de actividades | ⏳ |
+
+2. Confirmar la **condición frente al IVA**: en principio es **Responsable Inscripta** (emite A a
+   obras sociales RI y B a las exentas/consumidor final, nada de factura C). Verificarlo en la misma
+   constancia.
+
+3. Confirmar con su contador la **alícuota de IVA** de los traslados: la Edge Function usa por
+   defecto `IVA_21` con el IVA incluido en el monto (`ARCA_IVA_CODIGO` y `ARCA_IVA_MODO` sin
+   cargar). Si los traslados de pacientes van exentos o con otra alícuota, hay que cargar esos dos
+   secrets **antes** de la primera factura.
+
+4. Cargar los secrets (no hace falta redeployar, la función los lee en cada llamada):
+   ```
+   supabase secrets set ARCA_EMISOR_RAZON_SOCIAL="..." ARCA_EMISOR_DOMICILIO="..." \
+     ARCA_EMISOR_IIBB="..." ARCA_EMISOR_INICIO_ACT="..." --project-ref pkryfoljypuzfifofdwp
+   ```
+
+**Cómo probar:** emitir **una** factura real de monto chico y revisar el PDF: tienen que aparecer
+razón social, domicilio, IIBB e inicio de actividades, y la leyenda de homologación no tiene que
+estar. ⚠️ Es una factura real: para anularla hay que emitir una nota de crédito.
+Si ARCA devuelve error de autorización, revisar que en el "Administrador de Relaciones" esté
+asociado el alias del certificado al servicio WSFE.

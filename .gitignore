@@ -41,4 +41,6 @@ facturas/*.crt
 facturas/*.pem
 facturas/*.csr
 facturas/*.p12
+facturas/produccion/
+facturas/desarrollo/
 *:Zone.Identifier
