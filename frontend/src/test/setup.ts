@@ -18,3 +18,15 @@ vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: vi.fn(),
 }));
+
+// Node 25+ trae un `localStorage`/`sessionStorage` global propio (experimental) que, sin
+// `--localstorage-file`, queda `undefined` y TAPA al de jsdom: vitest no pisa globals que ya
+// existen. Resultado: ~170 tests rompían con "Cannot read properties of undefined". Se restaura el
+// de jsdom solo si el global no funciona — en Node ≤24 esto no hace nada.
+// `jsdom` es el global que expone el environment jsdom de vitest.
+declare const jsdom: { window: Window };
+for (const clave of ['localStorage', 'sessionStorage'] as const) {
+  if (typeof globalThis[clave]?.getItem !== 'function') {
+    Object.defineProperty(globalThis, clave, { value: jsdom.window[clave], configurable: true, writable: true });
+  }
+}
