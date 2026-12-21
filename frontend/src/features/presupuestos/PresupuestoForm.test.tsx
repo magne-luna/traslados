@@ -221,14 +221,27 @@ describe('PresupuestoForm', () => {
   // Fix "el input de subir archivo…": elegir un archivo real sigue disparando el mismo
   // handleArchivoChange (setValues), ahora accesible vía el botón/dropzone visible en vez de un
   // <input type="file"> nativo sin estilizar.
+  // Desde la subida real (bug de vault/anotaciones.md), el nombre que se muestra es el que devuelve
+  // el servidor — por eso este test ahora edita un presupuesto ya guardado con `subirArchivo`.
   it('seleccionar un archivo desde el input real sigue actualizando el estado (accesible vía el botón visible)', async () => {
     const user = userEvent.setup();
-    render(<PresupuestoForm recorridoHabitualRepository={recorridoHabitualRepositoryStub} pacientes={[martina]} obrasSociales={[osecac]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[martina]}
+        obrasSociales={[osecac]}
+        initial={{ pacienteId: 'paciente-martina', obraSocialId: 'osecac', monto: 150_000, fechaEmision: '2026-06-01' }}
+        subirArchivo={vi.fn().mockResolvedValue({ nombre: 'presupuesto.pdf', cargadoEn: '2026-06-01' })}
+        quitarArchivo={vi.fn()}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
 
     const archivo = new File(['contenido'], 'presupuesto.pdf', { type: 'application/pdf' });
-    await user.upload(screen.getByLabelText(/archivo/i), archivo);
+    await user.upload(screen.getByLabelText(/^archivo$/i), archivo);
 
-    expect(screen.getByText(/presupuesto\.pdf/i)).toBeInTheDocument();
+    expect(await screen.findByText(/presupuesto\.pdf/i)).toBeInTheDocument();
   });
 
   it('precarga los valores iniciales en modo edición', () => {
@@ -530,6 +543,55 @@ describe('PresupuestoForm — edición no bifurca (design.md D9)', () => {
       modo: 'unico',
       values: expect.objectContaining({ monto: 160_000 }),
     });
+  });
+
+  // Pedido de Andrea (vault/anotaciones.md): poder cambiar la prestación de un presupuesto ya creado.
+  it('editando un presupuesto con prestación, permite cambiarla y onSubmit lleva la nueva prestacionId', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn<(submission: PresupuestoFormSubmission) => void>();
+    const paciente: Paciente = {
+      ...martinaSwiss,
+      prestaciones: [
+        { ...kinesiologia, anio: 2026 },
+        { ...fonoaudiologiaInactiva, activa: true, anio: 2026 },
+      ],
+    };
+
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[paciente]}
+        obrasSociales={[swissMedical]}
+        initial={{ pacienteId: 'paciente-martina', obraSocialId: 'swiss-medical', monto: 80_000, fechaEmision: '2026-06-01', prestacionId: 'prestacion-kine' }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const selector = screen.getByLabelText(/^prestación$/i);
+    expect(selector).toHaveValue('prestacion-kine');
+    await user.selectOptions(selector, 'prestacion-fono');
+    await user.click(screen.getByRole('button', { name: /guardar/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith<[PresupuestoFormSubmission]>({
+      modo: 'unico',
+      values: expect.objectContaining({ prestacionId: 'prestacion-fono' }),
+    });
+  });
+
+  it('editando un presupuesto sin prestación (modalidad general), no muestra el selector de prestación', () => {
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[martinaConPrestaciones]}
+        obrasSociales={[osecac]}
+        initial={{ pacienteId: 'paciente-martina', obraSocialId: 'osecac', monto: 150_000, fechaEmision: '2026-06-01' }}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/^prestación$/i)).not.toBeInTheDocument();
   });
 });
 
@@ -879,5 +941,77 @@ describe('PresupuestoForm — datos del año de la vigencia', () => {
     fireEvent.change(screen.getByLabelText(/vigente desde/i), { target: { value: '2028-01-01' } });
 
     expect(screen.getByText(/no tiene obra social vigente/i)).toBeInTheDocument();
+  });
+});
+
+// Bug de vault/anotaciones.md: el archivo del presupuesto se "subía" pero nunca llegaba al servidor.
+describe('PresupuestoForm — archivo del presupuesto (subida real)', () => {
+  const initialEdicion = { pacienteId: 'paciente-martina', obraSocialId: 'osecac', monto: 150_000, fechaEmision: '2026-06-01' };
+
+  it('en edición, elegir un archivo lo sube al instante y muestra el nombre que devuelve el servidor', async () => {
+    const user = userEvent.setup();
+    const subirArchivo = vi.fn().mockResolvedValue({ nombre: 'informe.pdf', cargadoEn: '2026-06-01' });
+
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[martina]}
+        obrasSociales={[osecac]}
+        initial={initialEdicion}
+        subirArchivo={subirArchivo}
+        quitarArchivo={vi.fn()}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const archivo = new File(['x'], 'informe.pdf', { type: 'application/pdf' });
+    await user.upload(screen.getByLabelText(/^archivo$/i), archivo);
+
+    expect(subirArchivo).toHaveBeenCalledWith(archivo);
+    expect(await screen.findByText(/informe\.pdf/i)).toBeInTheDocument();
+  });
+
+  it('"Quitar archivo" llama a quitarArchivo y deja de mostrar el nombre', async () => {
+    const user = userEvent.setup();
+    const quitarArchivo = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[martina]}
+        obrasSociales={[osecac]}
+        initial={{ ...initialEdicion, archivo: { nombre: 'viejo.pdf', cargadoEn: '2026-06-01' } }}
+        subirArchivo={vi.fn()}
+        quitarArchivo={quitarArchivo}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/viejo\.pdf/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /quitar archivo/i }));
+
+    expect(quitarArchivo).toHaveBeenCalled();
+    expect(screen.queryByText(/viejo\.pdf/i)).not.toBeInTheDocument();
+  });
+
+  it('en alta (sin presupuesto guardado) avisa que hay que guardar antes de adjuntar', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <PresupuestoForm
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        pacientes={[martina]}
+        obrasSociales={[osecac]}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await user.upload(screen.getByLabelText(/^archivo$/i), new File(['x'], 'informe.pdf', { type: 'application/pdf' }));
+
+    expect(screen.getByText(/guardá el presupuesto antes de adjuntar/i)).toBeInTheDocument();
+    expect(screen.queryByText(/informe\.pdf/i)).not.toBeInTheDocument();
   });
 });

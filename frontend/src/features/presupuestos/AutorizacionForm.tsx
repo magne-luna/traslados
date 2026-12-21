@@ -4,7 +4,7 @@ import { Alert } from '../../design-system/feedback';
 import { Field, Select, Input } from '../../design-system/form';
 import { CardForm } from '../../design-system/layout';
 import { iconSubirArchivo, iconTacho } from '../../design-system/icons';
-import type { ArchivoAdjunto, EstadoAutorizacion } from '../../shared/types/presupuesto';
+import type { ArchivoAdjunto, Autorizacion, EstadoAutorizacion } from '../../shared/types/presupuesto';
 import type { AutorizacionRepository } from '../../shared/lib/presupuestos/AutorizacionRepository';
 import { validarAutorizacion, validarVigenciaAutorizacion } from '../../shared/lib/presupuestos/validarAutorizacion';
 import { VistaPreviaArchivo, type EstadoPrevisualizacion } from '../../shared/components/VistaPreviaArchivo';
@@ -146,6 +146,9 @@ interface AutorizacionFormProps {
    */
   repository: Pick<AutorizacionRepository, 'uploadArchivo' | 'removeArchivo' | 'getUrlArchivo'>;
   onSubmit: (values: AutorizacionFormValues) => void;
+  /** Avisa al padre la fila ya persistida tras subir/quitar el archivo — sin esto la Table seguía
+   * mostrando "Sin archivo" al cancelar/reabrir (el archivo solo vivía en el estado local). */
+  onArchivoActualizado?: (autorizacion: Autorizacion) => void;
   onCancel: () => void;
   submitting?: boolean;
   submitError?: string | null;
@@ -177,6 +180,7 @@ export function AutorizacionForm({
   autorizacionId,
   repository,
   onSubmit,
+  onArchivoActualizado,
   onCancel,
   submitting = false,
   submitError = null,
@@ -354,6 +358,7 @@ export function AutorizacionForm({
     try {
       const actualizada = await repository.uploadArchivo(autorizacionId, file);
       setValues((prev) => ({ ...prev, archivo: actualizada.archivo }));
+      onArchivoActualizado?.(actualizada);
     } catch (err) {
       setArchivoError(toErrorMessage(err));
     } finally {
@@ -368,6 +373,7 @@ export function AutorizacionForm({
     try {
       const actualizada = await repository.removeArchivo(autorizacionId);
       setValues((prev) => ({ ...prev, archivo: actualizada.archivo }));
+      onArchivoActualizado?.(actualizada);
     } catch (err) {
       setArchivoError(toErrorMessage(err));
     } finally {

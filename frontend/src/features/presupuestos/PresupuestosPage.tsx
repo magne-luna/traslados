@@ -38,7 +38,7 @@ export function PresupuestosPage({
 }: PresupuestosPageProps) {
   const presupuestoRepository = usePresupuestoRepository();
   const autorizacionRepository = useAutorizacionRepository();
-  const { presupuestos, loading, error, crear, crearLote, actualizar } = usePresupuestos(presupuestoRepository);
+  const { presupuestos, loading, error, crear, crearLote, actualizar, subirArchivo, quitarArchivo } = usePresupuestos(presupuestoRepository);
   const { pacientes } = usePacientes(pacienteRepository);
   const { obrasSociales } = useObrasSociales(obraSocialRepository);
   /** Solo lectura (design.md Decisión 8): alimenta el chip de estado por tarjeta en el listado. */
@@ -82,6 +82,8 @@ export function PresupuestosPage({
           crear={crear}
           crearLote={crearLote}
           actualizar={actualizar}
+          subirArchivo={subirArchivo}
+          quitarArchivo={quitarArchivo}
           pacientes={pacientes}
           obrasSociales={obrasSociales}
           autorizacionRepository={autorizacionRepository}

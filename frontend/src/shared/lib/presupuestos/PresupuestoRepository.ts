@@ -17,4 +17,8 @@ export interface PresupuestoRepository {
    */
   createLote(nuevos: NuevoPresupuesto[]): Promise<Presupuesto[]>;
   update(id: string, data: ActualizacionPresupuesto): Promise<Presupuesto>;
+  /** Sube (o reemplaza) el archivo único del presupuesto y devuelve la fila ya actualizada. */
+  uploadArchivo(id: string, file: File): Promise<Presupuesto>;
+  /** Quita el archivo adjunto (idempotente) y devuelve la fila ya actualizada. */
+  removeArchivo(id: string): Promise<Presupuesto>;
 }

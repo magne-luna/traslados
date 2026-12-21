@@ -129,6 +129,14 @@ describe('mapArchivoUrl (2.2)', () => {
   it('string vacío -> undefined', () => {
     expect(mapArchivoUrl('', '2026-04-05')).toBeUndefined();
   });
+
+  it('clave de Storage propia (presupuestos/...): nombre = último segmento y expone la clave para reemplazar/quitar', () => {
+    expect(mapArchivoUrl('presupuestos/p1/uuid-1/informe.pdf', '2026-04-05')).toEqual({
+      nombre: 'informe.pdf',
+      cargadoEn: '2026-04-05',
+      clave: 'presupuestos/p1/uuid-1/informe.pdf',
+    });
+  });
 });
 
 // -----------------------------------------------------------------------------------------------

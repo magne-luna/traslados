@@ -386,6 +386,42 @@ describe('PresupuestoDetail — wiring de archivo hacia AutorizacionForm (integr
     expect(uploadArchivo).toHaveBeenCalledWith('autorizacion-martina-1', expect.any(File));
     expect(await screen.findByText(/informe\.pdf/i)).toBeInTheDocument();
   });
+
+  // Bug reportado (vault/anotaciones.md): el archivo subía, pero al volver a la Table la fila seguía
+  // en "Sin archivo" y al reabrirla no aparecía — la subida solo actualizaba el estado local del form.
+  it('tras subir un archivo y cancelar, la fila muestra "Con archivo" y al reabrirla el archivo sigue ahí', async () => {
+    const user = userEvent.setup();
+    const archivoSubido = { ...autorizacionMartina, archivo: { nombre: 'informe.pdf', cargadoEn: '2026-08-18T12:00:00.000Z', clave: 'autorizacion-martina-1/uuid-informe.pdf' } };
+    const autorizacionRepository = buildFakeAutorizacionRepository({
+      listByPresupuestoId: vi.fn().mockResolvedValue([autorizacionMartina]),
+      uploadArchivo: vi.fn().mockResolvedValue(archivoSubido),
+    });
+
+    render(
+      <PresupuestoDetail
+        presupuesto={presupuestoMartina}
+        crear={vi.fn()}
+        crearLote={vi.fn()}
+        actualizar={vi.fn()}
+        pacientes={[martina]}
+        obrasSociales={[osecac]}
+        recorridoHabitualRepository={recorridoHabitualRepositoryStub}
+        autorizacionRepository={autorizacionRepository}
+        onCreated={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /sin mes cargado/i }));
+    await user.upload(screen.getByLabelText(/^archivo$/i), new File(['contenido'], 'informe.pdf', { type: 'application/pdf' }));
+    expect(await screen.findByText(/informe\.pdf/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /cancelar/i }));
+    expect(await screen.findByText(/con archivo/i)).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: /sin mes cargado/i }));
+    expect(await screen.findByText(/informe\.pdf/i)).toBeInTheDocument();
+  });
 });
 
 // presupuestos-vigencia-datos-traslado-vista-previa, tasks.md 8.7/8.8. autorizacion-mensual

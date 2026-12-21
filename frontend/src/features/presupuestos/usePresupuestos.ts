@@ -19,6 +19,9 @@ export interface UsePresupuestosResult {
    */
   crearLote: (datas: NuevoPresupuesto[]) => Promise<Presupuesto[]>;
   actualizar: (id: string, data: ActualizacionPresupuesto) => Promise<Presupuesto>;
+  /** Suben/quitan el archivo del presupuesto y recargan la lista (el detalle lee de ella). */
+  subirArchivo: (id: string, file: File) => Promise<Presupuesto>;
+  quitarArchivo: (id: string) => Promise<Presupuesto>;
 }
 
 // migracion-react-query, Fase 4 (dominio TRANSACCIONAL). **`UsePresupuestosResult` NO cambió.**
@@ -59,6 +62,13 @@ export function usePresupuestos(repository: PresupuestoRepository): UsePresupues
     ...comunes,
   });
 
+  // Sin `comunes`: el error de subida lo muestra el propio campo Archivo, no el banner general.
+  const mutacionSubirArchivo = useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) => repository.uploadArchivo(id, file),
+    onSuccess: invalidar,
+  });
+  const mutacionQuitarArchivo = useMutation({ mutationFn: (id: string) => repository.removeArchivo(id), onSuccess: invalidar });
+
   return {
     presupuestos: data ?? [],
     loading: isPending,
@@ -72,5 +82,7 @@ export function usePresupuestos(repository: PresupuestoRepository): UsePresupues
       (id: string, cambios: ActualizacionPresupuesto) => mutacionActualizar.mutateAsync({ id, cambios }),
       [mutacionActualizar],
     ),
+    subirArchivo: useCallback((id: string, file: File) => mutacionSubirArchivo.mutateAsync({ id, file }), [mutacionSubirArchivo]),
+    quitarArchivo: useCallback((id: string) => mutacionQuitarArchivo.mutateAsync(id), [mutacionQuitarArchivo]),
   };
 }

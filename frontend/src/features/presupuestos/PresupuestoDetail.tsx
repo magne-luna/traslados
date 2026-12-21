@@ -22,6 +22,9 @@ interface PresupuestoDetailProps {
    * ALTA. La edición nunca produce este modo (D9: "la edición no bifurca"). */
   crearLote: (datas: NuevoPresupuesto[]) => Promise<Presupuesto[]>;
   actualizar: (id: string, data: ActualizacionPresupuesto) => Promise<Presupuesto>;
+  /** Subida/quita real del archivo del presupuesto (opcionales: sin ellas el form avisa que no se puede adjuntar). */
+  subirArchivo?: (id: string, file: File) => Promise<Presupuesto>;
+  quitarArchivo?: (id: string) => Promise<Presupuesto>;
   /** Se puebla desde PacienteRepository.list() en el composition root — solo lectura (design.md Decisión 8). */
   pacientes: PacienteResumen[];
   /** Se puebla desde ObraSocialRepository.list() en el composition root — solo lectura (design.md Decisión 8). */
@@ -88,6 +91,8 @@ export function PresupuestoDetail({
   crear,
   crearLote,
   actualizar,
+  subirArchivo,
+  quitarArchivo,
   pacientes,
   obrasSociales,
   autorizacionRepository,
@@ -222,6 +227,7 @@ export function PresupuestoDetail({
                     monto: presupuesto.monto,
                     fechaEmision: presupuesto.fechaEmision,
                     archivo: presupuesto.archivo,
+                    prestacionId: presupuesto.prestacionId,
                     vigenciaDesde: presupuesto.vigenciaDesde,
                     vigenciaHasta: presupuesto.vigenciaHasta,
                     conDependencia: presupuesto.conDependencia,
@@ -233,6 +239,8 @@ export function PresupuestoDetail({
             obrasSociales={obrasSociales}
             recorridoHabitualRepository={recorridoHabitualRepository}
             onSubmit={handleSubmit}
+            subirArchivo={presupuesto && subirArchivo ? async (file) => (await subirArchivo(presupuesto.id, file)).archivo : undefined}
+            quitarArchivo={presupuesto && quitarArchivo ? () => quitarArchivo(presupuesto.id) : undefined}
             onCancel={presupuesto ? () => setEditing(false) : onBack}
             submitting={submitting}
             submitError={submitError}
@@ -292,6 +300,9 @@ export function PresupuestoDetail({
                 autorizacionId={autorizacionEnEdicion?.id}
                 repository={autorizacionRepository}
                 onSubmit={handleSubmitAutorizacion}
+                onArchivoActualizado={(actualizada) =>
+                  setAutorizaciones((prev) => prev.map((a) => (a.id === actualizada.id ? actualizada : a)))
+                }
                 onCancel={autorizaciones.length > 0 ? () => setFilaAbierta(null) : onBack}
                 submitting={autorizacionSubmitting}
                 submitError={null}

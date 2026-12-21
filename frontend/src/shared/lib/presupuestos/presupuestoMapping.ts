@@ -124,8 +124,14 @@ export function mapArchivoUrl(archivoUrl: unknown, cargadoEn: string): ArchivoAd
     nombre = ultimoSegmento;
   }
 
+  // Clave propia de Storage (subida real, `SupabasePresupuestoRepository.uploadArchivo`): se expone
+  // para poder reemplazar/quitar el objeto. Las URLs legadas no tienen clave — nunca se borran.
+  if (archivoUrl.startsWith(PREFIJO_CLAVE_PRESUPUESTO)) return { nombre, cargadoEn, clave: archivoUrl };
   return { nombre, cargadoEn };
 }
+
+/** Carpeta de los archivos de presupuesto dentro del bucket `documentos-autorizaciones`. */
+export const PREFIJO_CLAVE_PRESUPUESTO = 'presupuestos/';
 
 // -------------------------------------------------------------------------------------------
 // 2.7 — lineas (REAPERTURA #13, decisión usuaria 2026-08-16)

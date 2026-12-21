@@ -112,4 +112,15 @@ export const mockPresupuestoRepository: PresupuestoRepository = {
     writeStore(next);
     return withLatency(actualizado);
   },
+
+  // Sin Storage en modo mock: solo se persiste la metadata, igual que la vería el resto de la app.
+  async uploadArchivo(id, file) {
+    const existing = readStore().find((presupuesto) => presupuesto.id === id);
+    if (!existing) throw new Error(`No existe un presupuesto con id "${id}".`);
+    return mockPresupuestoRepository.update(id, { archivo: { nombre: file.name, cargadoEn: existing.fechaEmision } });
+  },
+
+  async removeArchivo(id) {
+    return mockPresupuestoRepository.update(id, { archivo: undefined });
+  },
 };

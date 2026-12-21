@@ -76,6 +76,8 @@ function buildPresupuestoRepository(): PresupuestoRepository {
     create: vi.fn(),
     createLote: vi.fn(),
     update: vi.fn(),
+    uploadArchivo: vi.fn(),
+    removeArchivo: vi.fn(),
   };
 }
 

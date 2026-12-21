@@ -20,6 +20,8 @@ function buildFakeRepository(overrides: Partial<PresupuestoRepository> = {}): Pr
     create: vi.fn().mockResolvedValue(presupuestoMartina),
     createLote: vi.fn().mockResolvedValue([presupuestoMartina]),
     update: vi.fn().mockResolvedValue(presupuestoMartina),
+    uploadArchivo: vi.fn(),
+    removeArchivo: vi.fn(),
     ...overrides,
   };
 }

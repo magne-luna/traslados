@@ -43,6 +43,8 @@ function fakePresupuestoRepository(presupuestos: Presupuesto[]): PresupuestoRepo
     create: (_data: NuevoPresupuesto) => Promise.reject(new Error('no usado en este test')),
     createLote: (_nuevos: NuevoPresupuesto[]) => Promise.reject(new Error('no usado en este test')),
     update: (_id: string, _data: ActualizacionPresupuesto) => Promise.reject(new Error('no usado en este test')),
+    uploadArchivo: () => Promise.reject(new Error('no usado en este test')),
+    removeArchivo: () => Promise.reject(new Error('no usado en este test')),
   };
 }
 

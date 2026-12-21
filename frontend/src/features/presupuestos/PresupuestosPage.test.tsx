@@ -58,6 +58,8 @@ function buildFakePresupuestoRepository(): PresupuestoRepository {
     create: vi.fn(),
     createLote: vi.fn(),
     update: vi.fn().mockResolvedValue(presupuestoMartina),
+    uploadArchivo: vi.fn(),
+    removeArchivo: vi.fn(),
   };
 }
 

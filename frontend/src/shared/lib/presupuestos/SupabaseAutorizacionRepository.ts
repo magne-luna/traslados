@@ -24,7 +24,7 @@ import { nombreArchivoSeguro } from '../documentos/documentoMapping';
 // uploadArchivo()/removeArchivo() — helpers
 // ---------------------------------------------------------------------------------------------
 
-const BUCKET = 'documentos-autorizaciones';
+export const BUCKET = 'documentos-autorizaciones';
 
 /** Mismos 3 formatos que `storage-buckets` (spec `autorizacion-archivo-storage`, requirement
  * "Validación de tipo y tamaño antes de subir"). JPEG cubre `.jpg`/`.jpeg` (mismo `file.type`). */
@@ -36,7 +36,7 @@ const MSG_TAMANO_EXCEDIDO = 'El archivo no puede superar los 10 MB.';
 
 /** Valida ANTES de tocar Storage (spec: "el sistema lo rechaza... antes de invocar
  * supabase.storage") — nunca sube un archivo inválido para descartarlo después. */
-function validarArchivo(file: File): void {
+export function validarArchivo(file: File): void {
   if (!TIPOS_PERMITIDOS.has(file.type)) throw new Error(MSG_TIPO_NO_PERMITIDO);
   if (file.size > TAMANO_MAXIMO_BYTES) throw new Error(MSG_TAMANO_EXCEDIDO);
 }
@@ -68,11 +68,11 @@ function esStorageError(error: unknown): error is StorageErrorLike {
   return typeof error.name === 'string' && typeof error.message === 'string';
 }
 
-const MSG_SIN_PERMISO_STORAGE = 'No tenés permiso para subir el archivo de la autorización.';
-const MSG_ALMACENAMIENTO_NO_CONFIGURADO = 'El almacenamiento de autorizaciones no está configurado.';
+const MSG_SIN_PERMISO_STORAGE = 'No tenés permiso para subir este archivo.';
+const MSG_ALMACENAMIENTO_NO_CONFIGURADO = 'El almacenamiento de archivos no está configurado.';
 const MSG_NO_SE_PUDO_SUBIR = 'No se pudo subir el archivo.';
 
-function mapearErrorStorage(error: unknown): Error {
+export function mapearErrorStorage(error: unknown): Error {
   if (esStorageError(error)) {
     if (error.status === 403) return new Error(MSG_SIN_PERMISO_STORAGE);
     if (error.status === 404) return new Error(MSG_ALMACENAMIENTO_NO_CONFIGURADO);
@@ -149,7 +149,7 @@ async function obtenerAutorizacion(id: string): Promise<Autorizacion | null> {
 
 /** Best-effort (D5): un huérfano en Storage es tolerable, nunca debe ocultar el error real de la
  * operación que lo llama. */
-async function eliminarObjetoBestEffort(clave: string): Promise<void> {
+export async function eliminarObjetoBestEffort(clave: string): Promise<void> {
   try {
     await supabase.storage.from(BUCKET).remove([clave]);
   } catch {

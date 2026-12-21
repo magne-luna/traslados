@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type For
 import { coberturaVigente } from '../../shared/lib/pacientes/coberturas';
 import { Button, CamposSoloLectura, FieldGroupHeading, InlineIcon } from '../../design-system/components';
 import { Alert, EmptyState } from '../../design-system/feedback';
-import { CampoNumerico, Field, FieldError, Input } from '../../design-system/form';
+import { CampoNumerico, Field, FieldError, Input, Select } from '../../design-system/form';
 import { CardForm } from '../../design-system/layout';
 import { iconSubirArchivo } from '../../design-system/icons';
 import type { ArchivoAdjunto, DatosTraslado, PresupuestoLinea } from '../../shared/types/presupuesto';
@@ -95,6 +95,10 @@ interface PresupuestoFormProps {
    */
   recorridoHabitualRepository: Pick<RecorridoHabitualRepository, 'list'>;
   onSubmit: (submission: PresupuestoFormSubmission) => void;
+  /** Subida real del archivo (solo con un presupuesto ya guardado). Ausentes en alta: el campo
+   * avisa que hay que guardar primero, nunca simula una subida. */
+  subirArchivo?: (file: File) => Promise<ArchivoAdjunto | undefined>;
+  quitarArchivo?: () => Promise<unknown>;
   onCancel: () => void;
   submitting?: boolean;
   submitError?: string | null;
@@ -157,6 +161,8 @@ export function PresupuestoForm({
   obrasSociales,
   recorridoHabitualRepository,
   onSubmit,
+  subirArchivo,
+  quitarArchivo,
   onCancel,
   submitting = false,
   submitError = null,
@@ -169,6 +175,8 @@ export function PresupuestoForm({
   const [avisoReset, setAvisoReset] = useState(false);
   const formId = useId();
   const archivoInputRef = useRef<HTMLInputElement>(null);
+  const [archivoBusy, setArchivoBusy] = useState(false);
+  const [archivoError, setArchivoError] = useState<string | null>(null);
 
   // "Traer de los destinos habituales del paciente" (tasks.md 8.5, design.md D2): `null` = todavía
   // no se resolvió nada para este paciente (sin paciente elegido, o pedido en curso);  `[]` =
@@ -379,14 +387,44 @@ export function PresupuestoForm({
       modo === 'general' && lineas.length > 0
         ? lineas.map((linea, indice) => ({ id: linea.id, prestacionId: linea.prestacionId, monto: linea.monto, orden: indice + 1 }))
         : undefined;
-    onSubmit({ modo: 'unico', values: { ...values, monto: montoFinal, prestacionId: undefined, lineas: lineasPayload } });
+    // En edición viaja la prestación (editable si el presupuesto ya tenía una); en alta `unico` no aplica.
+    onSubmit({ modo: 'unico', values: { ...values, monto: montoFinal, prestacionId: isEditMode ? values.prestacionId : undefined, lineas: lineasPayload } });
   }
 
-  function handleArchivoChange(event: ChangeEvent<HTMLInputElement>) {
+  // Sube DIRECTO al elegir (mismo criterio que AutorizacionForm): el archivo que queda en `values`
+  // es siempre el que devolvió el servidor, nunca uno fabricado en el navegador.
+  async function handleArchivoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
-    const archivo: ArchivoAdjunto = { nombre: file.name, cargadoEn: new Date().toISOString().slice(0, 10) };
-    setValues((prev) => ({ ...prev, archivo }));
+    if (!subirArchivo) {
+      setArchivoError('Guardá el presupuesto antes de adjuntar un archivo.');
+      return;
+    }
+    setArchivoError(null);
+    setArchivoBusy(true);
+    try {
+      const archivo = await subirArchivo(file);
+      setValues((prev) => ({ ...prev, archivo }));
+    } catch (err) {
+      setArchivoError(err instanceof Error ? err.message : 'No se pudo subir el archivo.');
+    } finally {
+      setArchivoBusy(false);
+    }
+  }
+
+  async function handleQuitarArchivo() {
+    if (!quitarArchivo) return;
+    setArchivoError(null);
+    setArchivoBusy(true);
+    try {
+      await quitarArchivo();
+      setValues((prev) => ({ ...prev, archivo: undefined }));
+    } catch (err) {
+      setArchivoError(err instanceof Error ? err.message : 'No se pudo quitar el archivo.');
+    } finally {
+      setArchivoBusy(false);
+    }
   }
 
   function handleToggleSeleccion(prestacionId: string, checked: boolean) {
@@ -514,6 +552,28 @@ export function PresupuestoForm({
           </div>
         ) : (
           <>
+            {/* Cambiar la prestación de un presupuesto ya creado (pedido de Andrea). Solo si ya
+                tenía una (rama por-prestacion): los `general` no tienen prestación propia. Se suma
+                la actual aunque esté inactiva o sea de otro año, para no perder el valor. */}
+            {isEditMode && initial?.prestacionId && (
+              <Field label="Prestación" htmlFor={`${formId}-prestacion`}>
+                <Select
+                  id={`${formId}-prestacion`}
+                  density="comfortable"
+                  value={values.prestacionId ?? ''}
+                  onChange={(event) => setValues((prev) => ({ ...prev, prestacionId: event.target.value }))}
+                >
+                  {(pacienteSeleccionado?.prestaciones ?? [])
+                    .filter((prestacion) => prestacion.id === initial.prestacionId || prestacionesActivas.includes(prestacion))
+                    .map((prestacion) => (
+                      <option key={prestacion.id} value={prestacion.id}>
+                        {prestacion.nombre}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+            )}
+
             {/* "Monto" único (docx): estimación funcionalmente anual/por prestación, sin desglose
                 estructurado — design.md Discrepancia 4. En modalidad `general` (spec "Modalidad
                 general sin líneas cargadas usa el campo simple") sigue siendo la alternativa
@@ -565,25 +625,36 @@ export function PresupuestoForm({
               ref={archivoInputRef}
               id={`${formId}-archivo`}
               type="file"
-              onChange={handleArchivoChange}
+              onChange={(event) => void handleArchivoChange(event)}
+              disabled={archivoBusy}
               className="sr-only"
             />
             <div
-              onClick={() => archivoInputRef.current?.click()}
+              onClick={() => {
+                if (!archivoBusy) archivoInputRef.current?.click();
+              }}
               className="flex cursor-pointer flex-col items-center gap-xs rounded-sm border-2 border-dashed border-border-strong bg-surface-soft px-lg py-xl text-center"
             >
               <InlineIcon size={32}>{iconSubirArchivo}</InlineIcon>
               <span className="font-body text-[13px]">
-                <span className="font-semibold text-primary">Subir un archivo</span>{' '}
+                <span className="font-semibold text-primary">{archivoBusy ? 'Subiendo…' : 'Subir un archivo'}</span>{' '}
                 <span className="text-muted">o arrastrar y soltar</span>
               </span>
               <span className="font-body text-[11px] text-muted">PDF, JPG o PNG hasta 10MB</span>
             </div>
+            {/* Sin "(cargado …)": la columna guarda solo la ruta, así que la fecha sería la de
+                emisión y no la de carga real. */}
             {values.archivo && (
-              <span className="font-body text-xs text-muted">
-                {values.archivo.nombre} (cargado {values.archivo.cargadoEn})
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-sm">
+                <span className="font-body text-xs text-muted">{values.archivo.nombre}</span>
+                {quitarArchivo && (
+                  <Button variant="danger" size="sm" requiereEscritura disabled={archivoBusy} onClick={() => void handleQuitarArchivo()}>
+                    Quitar archivo
+                  </Button>
+                )}
+              </div>
             )}
+            {archivoError && <span className="font-body text-xs text-danger">{archivoError}</span>}
             {/* tasks.md 5.1, design.md D5/D13#1 — el cartel más importante del change: el
                 archivo elegido todavía no se sube ni se guarda contra la base real (una sola
                 columna `archivo_url`, y sin código de subida). Un único cartel agrupa esta
