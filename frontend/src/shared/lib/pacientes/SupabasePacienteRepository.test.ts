@@ -1912,22 +1912,50 @@ describe('supabasePacienteRepository.listPage (12.x)', () => {
 });
 
 // -------------------------------------------------------------------------------------------
-// list() sigue intacto tras agregar listPage (paginacion-listados, tasks.md 12.9 REFACTOR):
-// mismo criterio que el resto de la suite de list() (3.2) — sin .order(), sin .range(), sin
-// count. Regresión explícita: si el refactor que comparte código entre list() y listPage()
-// alguna vez le cuela un .order()/.range() a list(), este test lo detecta.
+// list() sigue intacto tras agregar listPage (paginacion-listados, tasks.md 12.9 REFACTOR): sin
+// .range() y sin count — paginar el padrón dejaría a los selectores sin datos y sin error visible.
+// Regresión explícita: si el refactor que comparte código entre list() y listPage() alguna vez le
+// cuela un .range() a list(), este test lo detecta.
+//
+// Orden (pedido de Andrea, 2026-12-21: "el listado tiene que estar en orden alfabético"): list() y
+// listCompleto() ordenan igual que listPage (apellido, nombre, id). Ordenar no recorta filas.
 // -------------------------------------------------------------------------------------------
 
+const ORDEN_ALFABETICO = [
+  { column: 'apellido_a', ascending: true },
+  { column: 'nombre_a', ascending: true },
+  { column: 'id', ascending: true },
+];
+
 describe('supabasePacienteRepository.list — sigue sin paginar tras agregar listPage (12.9)', () => {
-  it('list() no emite .order(), .range() ni pide count', async () => {
+  it('list() no emite .range() ni pide count', async () => {
     configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ id: 'p-1' })]));
 
     await supabasePacienteRepository.list();
 
     const consulta = calls.find((c) => c.schema === 'pacientes' && c.table === 'paciente' && c.op === 'select');
-    expect(consulta?.orders ?? []).toHaveLength(0);
     expect(consulta?.range).toBeUndefined();
     expect(consulta?.count).toBeUndefined();
+  });
+
+  it('list() ordena alfabéticamente por apellido, nombre e id', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ id: 'p-1' })]));
+
+    await supabasePacienteRepository.list();
+
+    const consulta = calls.find((c) => c.schema === 'pacientes' && c.table === 'paciente' && c.op === 'select');
+    expect(consulta?.orders).toEqual(ORDEN_ALFABETICO);
+  });
+
+  it('listCompleto() ordena alfabéticamente por apellido, nombre e id', async () => {
+    configurar('pacientes', 'paciente', 'select', () => ok([filaPaciente({ id: 'p-1' })]));
+    configurar('obra_social', 'coberturas_paciente', 'select', () => ok([]));
+
+    await supabasePacienteRepository.listCompleto();
+
+    const consulta = calls.find((c) => c.schema === 'pacientes' && c.table === 'paciente' && c.op === 'select');
+    expect(consulta?.orders).toEqual(ORDEN_ALFABETICO);
+    expect(consulta?.range).toBeUndefined();
   });
 });
 

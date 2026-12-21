@@ -175,12 +175,18 @@ async function ensamblarFilasConCobertura(rows: unknown[], limitarCoberturaAIds?
   });
 }
 
+// Orden alfabético único para todos los listados de pacientes (list, listCompleto, listPage): con
+// desempate por `id` para que sea total y determinista (§D4 de paginacion-listados).
+function conOrdenAlfabetico<T extends { order: (columna: string, opciones: { ascending: boolean }) => T }>(consulta: T): T {
+  return consulta.order('apellido_a', { ascending: true }).order('nombre_a', { ascending: true }).order('id', { ascending: true });
+}
+
 // select-liviano-selectores: además del SELECT más chico, esto se ahorra una consulta ENTERA.
 // La versión anterior pasaba por `ensamblarFilasConCobertura`, que dispara un segundo viaje a
 // `obra_social.coberturas_paciente` solo para resolver `numeroAfiliado` — un campo que ningún
 // consumidor de `list()` usa (lo usan la ficha y Facturación, que lo obtienen por `getById`).
 async function listarPacientes(): Promise<PacienteResumen[]> {
-  const { data, error } = await supabase.schema('pacientes').from('paciente').select(SELECT_PACIENTE_RESUMEN);
+  const { data, error } = await conOrdenAlfabetico(supabase.schema('pacientes').from('paciente').select(SELECT_PACIENTE_RESUMEN));
   if (error) throw mapearErrorPaciente(error, { operacion: 'listar' });
 
   const rows: unknown = data;
@@ -196,7 +202,7 @@ async function listarPacientes(): Promise<PacienteResumen[]> {
 
 // El camino caro de antes, ahora acotado a su único consumidor real (ver PacienteRepository.ts).
 async function listarPacientesCompletos(): Promise<Paciente[]> {
-  const { data, error } = await supabase.schema('pacientes').from('paciente').select(SELECT_PACIENTE_COMPLETO);
+  const { data, error } = await conOrdenAlfabetico(supabase.schema('pacientes').from('paciente').select(SELECT_PACIENTE_COMPLETO));
   if (error) throw mapearErrorPaciente(error, { operacion: 'listar' });
 
   const rows: unknown = data;
@@ -220,11 +226,8 @@ async function listarPacientesPagina(query: RangoPagina & { filtros: FiltrosPaci
   let consulta = supabase
     .schema('pacientes')
     .from('paciente')
-    .select(SELECT_PACIENTE_COMPLETO, { count: 'exact' })
-    .order('apellido_a', { ascending: true })
-    .order('nombre_a', { ascending: true })
-    .order('id', { ascending: true })
-    .range(desde, hasta);
+    .select(SELECT_PACIENTE_COMPLETO, { count: 'exact' });
+  consulta = conOrdenAlfabetico(consulta).range(desde, hasta);
 
   if (!filtros.incluirInactivos) consulta = consulta.eq('activo', true);
   if (filtros.obraSocialId) consulta = consulta.eq('obra_social_id', filtros.obraSocialId);
