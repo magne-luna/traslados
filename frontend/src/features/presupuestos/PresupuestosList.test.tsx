@@ -477,4 +477,43 @@ describe('PresupuestosList — prestación y vigencia (tasks.md 8.1)', () => {
     expect(screen.getByText('Pérez, Lucas')).toBeInTheDocument();
     expect(screen.queryByText('Gómez, Martina')).not.toBeInTheDocument();
   });
+
+  // Orden elegible por el usuario (Andrea, 2026-12-21): por fecha de emisión (default, más nuevos
+  // primero) o alfabético por paciente.
+  function nombresEnPantalla() {
+    return screen.getAllByText(/^(Gómez, Martina|Pérez, Lucas|Acosta, Ana)$/).map((el) => el.textContent);
+  }
+
+  const presupuestoAna: Presupuesto = { ...presupuestoMartina, id: 'presupuesto-ana-1', pacienteId: 'paciente-ana', fechaEmision: '2026-05-20' };
+  const nombrePacienteConAna = (id: string) => (id === 'paciente-ana' ? 'Acosta, Ana' : nombrePaciente(id));
+
+  function renderOrden() {
+    render(
+      <PresupuestosList
+        presupuestos={[presupuestoMartina, presupuestoAna, presupuestoLucas]}
+        loading={false}
+        error={null}
+        nombrePaciente={nombrePacienteConAna}
+        nombreObraSocial={nombreObraSocial}
+        nombrePrestacion={nombrePrestacion}
+        estadoAutorizacion={sinAutorizacion}
+        onSelect={vi.fn()}
+        onCreateNew={vi.fn()}
+      />,
+    );
+  }
+
+  it('por defecto ordena por fecha de emisión, más nuevos primero', () => {
+    renderOrden();
+    expect(nombresEnPantalla()).toEqual(['Pérez, Lucas', 'Gómez, Martina', 'Acosta, Ana']);
+  });
+
+  it('el usuario puede elegir ordenar alfabéticamente por paciente', async () => {
+    const user = userEvent.setup();
+    renderOrden();
+
+    await user.selectOptions(screen.getByLabelText(/ordenar por/i), 'paciente');
+
+    expect(nombresEnPantalla()).toEqual(['Acosta, Ana', 'Gómez, Martina', 'Pérez, Lucas']);
+  });
 });

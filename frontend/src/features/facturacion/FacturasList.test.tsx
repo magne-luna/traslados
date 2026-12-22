@@ -159,6 +159,48 @@ describe('FacturasList', () => {
   });
 });
 
+// Orden elegible por el usuario (Andrea, 2026-12-21): por período facturado (default, más nuevos
+// primero — año y después mes) o alfabético por paciente.
+describe('FacturasList — orden', () => {
+  const facturaBenitez = factura({ id: 'f3', pacienteId: 'paciente-benitez', estado: 'facturado', mesFacturado: 12, anioFacturado: 2025 });
+  const nombres: Record<string, string> = {
+    'paciente-martina': 'Gómez, Martina',
+    'paciente-facundo': 'Acosta, Facundo',
+    'paciente-benitez': 'Benítez, Sol',
+  };
+
+  function renderOrden() {
+    render(
+      <FacturasList
+        facturas={[facturaBenitez, facturaFacundo, facturaMartina]}
+        loading={false}
+        error={null}
+        nombrePaciente={(id) => nombres[id] ?? id}
+        onSelect={vi.fn()}
+        onCreateNew={vi.fn()}
+      />,
+    );
+  }
+
+  function nombresEnPantalla() {
+    return screen.getAllByText(/^(Gómez, Martina|Acosta, Facundo|Benítez, Sol)$/).map((el) => el.textContent);
+  }
+
+  it('por defecto ordena por período facturado, más nuevos primero', () => {
+    renderOrden();
+    expect(nombresEnPantalla()).toEqual(['Gómez, Martina', 'Acosta, Facundo', 'Benítez, Sol']);
+  });
+
+  it('el usuario puede elegir ordenar alfabéticamente por paciente', async () => {
+    const user = userEvent.setup();
+    renderOrden();
+
+    await user.selectOptions(screen.getByLabelText(/ordenar por/i), 'paciente');
+
+    expect(nombresEnPantalla()).toEqual(['Acosta, Facundo', 'Benítez, Sol', 'Gómez, Martina']);
+  });
+});
+
 // Gateo de escritura (gateo-facturacion, tasks.md 4.1/4.2, design.md D1). "Nueva factura"/"Crear
 // la primera" nunca se ocultan (decisión 1 de la usuaria) — solo quedan deshabilitados. El
 // <button> nativo "Ver detalle" cae dentro del mismo envoltorio que "Editar" (mismo patrón que

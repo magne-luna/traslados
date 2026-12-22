@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Button, CamposSoloLectura, Chip, InlineIcon, SearchInput } from '../../design-system/components';
 import { Alert, EmptyState } from '../../design-system/feedback';
+import { Label, Select } from '../../design-system/form';
 import { Card } from '../../design-system/layout';
 import { iconCalendario, iconDocumento, iconMoneda } from '../../design-system/icons';
 import { ESTADO_AUTORIZACION_CHIP_KIND, ESTADO_AUTORIZACION_LABEL } from '../../shared/lib/presupuestos/estadoAutorizacionCopy';
 import type { EstadoAutorizacion, Presupuesto } from '../../shared/types/presupuesto';
+import { ordenarPorNombre } from '../../shared/lib/ordenarPorNombre';
 
 interface PresupuestosListProps {
   presupuestos: Presupuesto[];
@@ -70,11 +72,18 @@ export function PresupuestosList({
   onCreateNew,
 }: PresupuestosListProps) {
   const [busqueda, setBusqueda] = useState('');
+  // Orden elegible (Andrea, 2026-12-21): fecha de emisión (más nuevos primero) o paciente A-Z.
+  const [orden, setOrden] = useState<'fecha' | 'paciente'>('fecha');
+  const ordenId = useId();
 
   const filtrados = useMemo(() => {
+    const ordenados =
+      orden === 'paciente'
+        ? ordenarPorNombre(presupuestos, (p) => nombrePaciente(p.pacienteId))
+        : [...presupuestos].sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
     const termino = busqueda.trim().toLowerCase();
-    if (!termino) return presupuestos;
-    return presupuestos.filter((presupuesto) => {
+    if (!termino) return ordenados;
+    return ordenados.filter((presupuesto) => {
       const paciente = nombrePaciente(presupuesto.pacienteId).toLowerCase();
       const obraSocial = nombreObraSocial(presupuesto.obraSocialId).toLowerCase();
       // tasks.md 8.1: el buscador también filtra por prestación — `?? ''` para que un presupuesto
@@ -82,7 +91,7 @@ export function PresupuestosList({
       const prestacion = (textoPrestacion(presupuesto, nombrePrestacion) ?? '').toLowerCase();
       return paciente.includes(termino) || obraSocial.includes(termino) || prestacion.includes(termino);
     });
-  }, [busqueda, presupuestos, nombrePaciente, nombreObraSocial, nombrePrestacion]);
+  }, [busqueda, orden, presupuestos, nombrePaciente, nombreObraSocial, nombrePrestacion]);
 
   return (
     <div className="flex flex-col gap-lg py-xxl px-xl">
@@ -94,12 +103,23 @@ export function PresupuestosList({
       </div>
 
       {presupuestos.length > 0 && (
-        <SearchInput
-          value={busqueda}
-          onChange={setBusqueda}
-          placeholder="Buscar por paciente u obra social…"
-          ariaLabel="Buscar presupuesto"
-        />
+        <div className="flex flex-wrap items-end gap-md">
+          <div className="min-w-[240px] flex-1">
+            <SearchInput
+              value={busqueda}
+              onChange={setBusqueda}
+              placeholder="Buscar por paciente u obra social…"
+              ariaLabel="Buscar presupuesto"
+            />
+          </div>
+          <div className="flex flex-col gap-xs">
+            <Label htmlFor={ordenId}>Ordenar por</Label>
+            <Select id={ordenId} fullWidth={false} value={orden} onChange={(e) => setOrden(e.target.value === 'paciente' ? 'paciente' : 'fecha')}>
+              <option value="fecha">Fecha (más nuevos primero)</option>
+              <option value="paciente">Paciente (A-Z)</option>
+            </Select>
+          </div>
+        </div>
       )}
 
       {error && <Alert tone="danger">{error}</Alert>}

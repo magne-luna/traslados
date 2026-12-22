@@ -4,6 +4,7 @@ import { Input, Label, Select } from '../../design-system/form';
 import { Alert } from '../../design-system/feedback';
 import { iconCalendario, iconMoneda, iconVelocimetro } from '../../design-system/icons';
 import type { EstadoFactura, Factura } from '../../shared/types/factura';
+import { ordenarPorNombre } from '../../shared/lib/ordenarPorNombre';
 
 interface FacturasListProps {
   facturas: Factura[];
@@ -55,15 +56,21 @@ export function FacturasList({ facturas, loading, error, nombrePaciente, onSelec
   const [anioFiltro, setAnioFiltro] = useState('');
   const formId = useId();
 
+  // Orden elegible (Andrea, 2026-12-21): período facturado (más nuevos primero) o paciente A-Z.
+  const [orden, setOrden] = useState<'fecha' | 'paciente'>('fecha');
+
   const filtradas = useMemo(
     () =>
-      facturas.filter((factura) => {
+      (orden === 'paciente'
+        ? ordenarPorNombre(facturas, (f) => nombrePaciente(f.pacienteId))
+        : [...facturas].sort((a, b) => b.anioFacturado - a.anioFacturado || b.mesFacturado - a.mesFacturado)
+      ).filter((factura) => {
         if (pacienteFiltro && factura.pacienteId !== pacienteFiltro) return false;
         if (mesFiltro && factura.mesFacturado !== Number(mesFiltro)) return false;
         if (anioFiltro && factura.anioFacturado !== Number(anioFiltro)) return false;
         return true;
       }),
-    [facturas, pacienteFiltro, mesFiltro, anioFiltro],
+    [facturas, orden, nombrePaciente, pacienteFiltro, mesFiltro, anioFiltro],
   );
 
   return (
@@ -95,6 +102,13 @@ export function FacturasList({ facturas, loading, error, nombrePaciente, onSelec
         <div className="flex flex-col gap-xs">
           <Label htmlFor={`${formId}-anio`}>Filtrar por año</Label>
           <Input id={`${formId}-anio`} type="number" fullWidth={false} value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-xs">
+          <Label htmlFor={`${formId}-orden`}>Ordenar por</Label>
+          <Select id={`${formId}-orden`} fullWidth={false} value={orden} onChange={(e) => setOrden(e.target.value === 'paciente' ? 'paciente' : 'fecha')}>
+            <option value="fecha">Fecha (más nuevos primero)</option>
+            <option value="paciente">Paciente (A-Z)</option>
+          </Select>
         </div>
       </div>
 
