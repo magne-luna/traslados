@@ -43,6 +43,22 @@ function configurarSchema(options: { usuariosRows: unknown[]; permisosRows?: unk
 }
 
 describe('supabaseCuentaRepository.listarCuentas', () => {
+  // Andrea, 2026-12-21: "en todos lados quiero que se vean en orden alfabético".
+  it('devuelve las cuentas en orden alfabético por apellido y nombre, sin distinguir mayúsculas ni acentos', async () => {
+    configurarSchema({
+      usuariosRows: [
+        { id: 'u1', email: 'z@x.com', nombre: 'Ana', apellido: 'Zapata', rol: 'empleado' },
+        { id: 'u2', email: 'a@x.com', nombre: 'Luis', apellido: 'álvarez', rol: 'empleado' },
+        { id: 'u3', email: 'b@x.com', nombre: 'Bruno', apellido: 'Álvarez', rol: 'admin' },
+        { id: 'u4', email: 'm@x.com', nombre: 'Marta', apellido: 'Benítez', rol: 'empleado' },
+      ],
+    });
+
+    const cuentas = await supabaseCuentaRepository.listarCuentas();
+
+    expect(cuentas.map((c) => c.id)).toEqual(['u3', 'u2', 'u4', 'u1']);
+  });
+
   beforeEach(() => vi.clearAllMocks());
 
   it('combina usuarios.usuarios con modulos.permisos × modulos.modulos, agrupado por cuenta', async () => {

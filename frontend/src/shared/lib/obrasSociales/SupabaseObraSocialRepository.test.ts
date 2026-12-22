@@ -278,6 +278,21 @@ describe('supabaseObraSocialRepository.listPage()', () => {
     ]);
   });
 
+  // Andrea, 2026-12-21: "en todos lados quiero que se vean en orden alfabético" — list() (combos y
+  // selectores) ordena igual que listPage, sin paginar.
+  it('list() también ordena por razon_social e id, sin .range()', async () => {
+    configurar('obra_social', 'obra_social', 'select', () => ok([filaObraSocial()]));
+
+    await supabaseObraSocialRepository.list();
+
+    const llamada = calls.find((c) => c.op === 'select');
+    expect(llamada?.orders).toEqual([
+      { column: 'razon_social', ascending: true },
+      { column: 'id', ascending: true },
+    ]);
+    expect(llamada?.range).toBeUndefined();
+  });
+
   it('páginas sin solapamiento: dos páginas consecutivas no comparten ids y su unión reconstruye el total', async () => {
     const filaA = filaObraSocial({ id: 'os-a' });
     const filaB = filaObraSocial({ id: 'os-b', razon_social: 'Swiss Medical' });

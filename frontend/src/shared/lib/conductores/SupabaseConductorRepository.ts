@@ -41,7 +41,11 @@ async function listarConductores(): Promise<Conductor[]> {
   const { data, error } = await supabase
     .schema('conductores')
     .from('conductores')
-    .select(SELECT_CONDUCTOR_CON_ASIGNACIONES);
+    .select(SELECT_CONDUCTOR_CON_ASIGNACIONES)
+    // Mismo orden que listPage (Andrea, 2026-12-21: orden alfabético en todos lados).
+    .order('apellido', { ascending: true })
+    .order('nombre', { ascending: true })
+    .order('id', { ascending: true });
 
   if (error) throw mapearErrorConductor(error, { operacion: 'listar' });
 

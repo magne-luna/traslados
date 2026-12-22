@@ -151,7 +151,10 @@ export const supabaseCuentaRepository: CuentaRepository = {
         permisos: permisosPorUsuario.get(rawRow.id) ?? {},
       });
     }
-    return cuentas;
+    // Orden alfabético (Andrea, 2026-12-21). Client-side: son pocas cuentas y así no depende de la
+    // collation de la base (mayúsculas y acentos no alteran el orden).
+    const comparar = new Intl.Collator('es', { sensitivity: 'base' }).compare;
+    return cuentas.sort((a, b) => comparar(a.apellido, b.apellido) || comparar(a.nombre, b.nombre));
   },
 
   async crearCuenta(input: NuevaCuentaInput) {

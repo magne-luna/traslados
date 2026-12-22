@@ -27,7 +27,13 @@ const SELECT_OBRA_SOCIAL_COMPLETA = `
 `;
 
 async function listarObrasSociales() {
-  const { data, error } = await supabase.schema('obra_social').from('obra_social').select(SELECT_OBRA_SOCIAL_COMPLETA);
+  // Mismo orden que listPage (Andrea, 2026-12-21: orden alfabético en todos lados).
+  const { data, error } = await supabase
+    .schema('obra_social')
+    .from('obra_social')
+    .select(SELECT_OBRA_SOCIAL_COMPLETA)
+    .order('razon_social', { ascending: true })
+    .order('id', { ascending: true });
   if (error) throw mapearErrorObraSocial(error, { operacion: 'listar' });
 
   const rows: unknown = data;
