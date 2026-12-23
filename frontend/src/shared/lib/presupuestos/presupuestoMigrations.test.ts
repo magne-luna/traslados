@@ -370,3 +370,48 @@ describe('migración 20261014130000_presupuesto_valor_km.sql', () => {
     expect(sql).not.toMatch(/SECURITY DEFINER/);
   });
 });
+
+// Andrea, 2026-12-22 (propuesta punto 3, aceptada): horarios por día y por terapia. Una columna
+// JSONB `horarios` (un renglón por horario: prestación opcional, días, entrada, salida) reemplaza
+// al par horario_entrada/horario_salida, que queda en la tabla sin usarse (rollback).
+describe('migración 20261222120000_presupuesto_horarios.sql', () => {
+  const NOMBRE = '20261222120000_presupuesto_horarios.sql';
+
+  it('agrega la columna horarios JSONB NOT NULL con default lista vacía', () => {
+    const sql = leerMigracion(NOMBRE);
+    expect(sql).toMatch(/ALTER TABLE facturacion\.presupuesto\s+ADD COLUMN IF NOT EXISTS horarios JSONB NOT NULL DEFAULT '\[\]'::jsonb/i);
+  });
+
+  it('migra el horario único de los presupuestos existentes como primer renglón de la grilla', () => {
+    const sql = leerMigracion(NOMBRE);
+    expect(sql).toMatch(/UPDATE facturacion\.presupuesto/i);
+    expect(sql).toMatch(/horario_entrada/);
+    expect(sql).toMatch(/horario_salida/);
+    expect(sql).toMatch(/dias_semana/);
+  });
+
+  it('no borra horario_entrada/horario_salida (quedan para rollback)', () => {
+    const sql = quitarComentariosYStrings(leerMigracion(NOMBRE));
+    expect(sql).not.toMatch(/DROP COLUMN/i);
+  });
+
+  it('las dos RPC de alta insertan horarios', () => {
+    const sql = quitarComentariosYStrings(leerMigracion(NOMBRE));
+    expect(sql.match(/dias_semana,\s*dias_mensuales,\s*horarios/g)).toHaveLength(2);
+    expect(sql).toMatch(/COALESCE\(p_presupuesto -> '', ''::jsonb\)/);
+    expect(sql).toMatch(/COALESCE\(v_item -> '', ''::jsonb\)/);
+  });
+
+  it('las RPC siguen siendo SECURITY INVOKER con search_path vacío (nunca DEFINER)', () => {
+    const sql = quitarComentariosYStrings(leerMigracion(NOMBRE));
+    expect(sql.match(/SECURITY INVOKER/g)).toHaveLength(2);
+    expect(sql.match(/SET search_path = ''/g)).toHaveLength(2);
+    expect(sql).not.toMatch(/SECURITY DEFINER/);
+  });
+
+  it('conserva la autorización del primer mes y las líneas en las dos funciones', () => {
+    const sql = quitarComentariosYStrings(leerMigracion(NOMBRE));
+    expect(sql.match(/INSERT INTO facturacion\.autorizacion/g)).toHaveLength(2);
+    expect(sql.match(/insertar_lineas_presupuesto/g)).toHaveLength(2);
+  });
+});
