@@ -78,6 +78,26 @@ interface PresupuestoRow {
   valor_km?: string | null;
   dias_semana: string[];
   dias_mensuales: number | null;
+  // Grilla de horarios (20261222120000, propuesta punto 3). Opcional por el mismo motivo que
+  // valor_km: sin la migración aplicada, `select('*')` no trae la clave.
+  horarios?: HorarioRow[];
+}
+
+/** Renglón de `facturacion.presupuesto.horarios` (JSONB). */
+interface HorarioRow {
+  prestacion_id: string | null;
+  dias: string[];
+  entrada: string | null;
+  salida: string | null;
+}
+
+/** Renglón de la grilla en la API (camelCase). Sin validación server-side, mismo criterio que
+ * `diasSemana`: el type guard vive en el mapping del frontend. */
+interface HorarioInput {
+  prestacionId?: string;
+  dias: string[];
+  entrada?: string;
+  salida?: string;
 }
 
 /** Fila de `facturacion.presupuesto_linea` (REAPERTURA #13, 2026-08-16). */
@@ -126,6 +146,8 @@ interface PresupuestoInput {
    * sin parsear/validar server-side; el type-guard vive en el mapping del frontend (Fase 5). */
   diasSemana?: string[];
   diasMensuales?: number;
+  /** Grilla de horarios (propuesta punto 3). Ausente == no tocar; `[]` == grilla vacía. */
+  horarios?: HorarioInput[];
 }
 
 function toApiLinea(row: PresupuestoLineaRow) {
@@ -173,6 +195,17 @@ function toApi(row: PresupuestoRow, lineas: PresupuestoLineaInput[]) {
     // dias_semana es NOT NULL DEFAULT '{}': nunca null, se pasa tal cual (D2).
     diasSemana: row.dias_semana,
     diasMensuales: row.dias_mensuales ?? undefined,
+    // Ausente (migración sin aplicar) == clave ausente: el frontend cae al horario único de arriba.
+    ...(row.horarios !== undefined
+      ? {
+          horarios: row.horarios.map((h) => ({
+            prestacionId: h.prestacion_id ?? undefined,
+            dias: h.dias,
+            entrada: h.entrada ?? undefined,
+            salida: h.salida ?? undefined,
+          })),
+        }
+      : {}),
   };
 }
 
@@ -222,6 +255,14 @@ function toDb(input: PresupuestoInput): Record<string, unknown> {
   if (input.valorKm !== undefined) row.valor_km = input.valorKm;
   if (input.diasSemana !== undefined) row.dias_semana = input.diasSemana;
   if (input.diasMensuales !== undefined) row.dias_mensuales = input.diasMensuales;
+  if (input.horarios !== undefined) {
+    row.horarios = input.horarios.map((h): HorarioRow => ({
+      prestacion_id: h.prestacionId ?? null,
+      dias: h.dias,
+      entrada: h.entrada ?? null,
+      salida: h.salida ?? null,
+    }));
+  }
   return row;
 }
 
