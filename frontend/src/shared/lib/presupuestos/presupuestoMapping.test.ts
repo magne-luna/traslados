@@ -280,64 +280,77 @@ describe('toActualizarPresupuestoPayload — vigencia y conDependencia (5.4, D6b
 });
 
 // -----------------------------------------------------------------------------------------------
-// 5.5 — dias_semana: `unknown` -> `DiaSemana[]` con type guard, sin `as`, sin `any` (TDD real)
+// Grilla de horarios (propuesta punto 3, Andrea 2026-12-22): `horarios` reemplaza al par
+// horarioEntrada/horarioSalida. Los días de cada renglón pasan por el mismo type guard que antes
+// usaba `diasSemana` (5.5): valores fuera de la unión DiaSemana se descartan uno por uno.
 // -----------------------------------------------------------------------------------------------
 
-describe('parsePresupuestoApi — datosTraslado.diasSemana (5.5, type guard)', () => {
-  it('arreglo con valores válidos de la unión DiaSemana se preserva tal cual', () => {
+describe('parsePresupuestoApi — datosTraslado.horarios', () => {
+  it('cada renglón se mapea con su terapia, días, entrada y salida', () => {
     const presupuesto = parsePresupuestoApi(
-      presupuestoApiCompleto({ diasSemana: ['lunes', 'miercoles', 'viernes'] }),
+      presupuestoApiCompleto({
+        diasSemana: ['martes', 'miercoles', 'jueves', 'viernes'],
+        horarios: [
+          { prestacionId: 'prestacion-kine', dias: ['martes', 'jueves'], entrada: '12:00', salida: '14:00' },
+          { dias: ['miercoles', 'viernes'], entrada: '15:00', salida: '17:00' },
+        ],
+      }),
     );
 
-    expect(presupuesto?.datosTraslado?.diasSemana).toEqual(['lunes', 'miercoles', 'viernes']);
+    expect(presupuesto?.datosTraslado?.horarios).toEqual([
+      { prestacionId: 'prestacion-kine', dias: ['martes', 'jueves'], entrada: '12:00', salida: '14:00' },
+      { prestacionId: undefined, dias: ['miercoles', 'viernes'], entrada: '15:00', salida: '17:00' },
+    ]);
   });
 
-  it('valores fuera de la unión se descartan uno por uno, los válidos sobreviven', () => {
+  it('días fuera de la unión DiaSemana se descartan uno por uno, los válidos sobreviven', () => {
     const presupuesto = parsePresupuestoApi(
-      presupuestoApiCompleto({ diasSemana: ['lunes', 'marzo', 'viernes', 'domingo!', 42, null] }),
+      presupuestoApiCompleto({ diasSemana: [], horarios: [{ dias: ['lunes', 'marzo', 42, 'sabado'] }] }),
     );
 
-    expect(presupuesto?.datosTraslado?.diasSemana).toEqual(['lunes', 'viernes']);
+    expect(presupuesto?.datosTraslado?.horarios[0]?.dias).toEqual(['lunes', 'sabado']);
   });
 
-  it('arreglo vacío se preserva como [] (sin días cargados, no undefined)', () => {
-    const presupuesto = parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: [] }));
-
-    expect(presupuesto?.datosTraslado?.diasSemana).toEqual([]);
+  it('renglones malformados (no objeto) se descartan; `horarios` que no es arreglo da []', () => {
+    expect(
+      parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: [], horarios: ['x', null, { dias: ['lunes'] }] }))
+        ?.datosTraslado?.horarios,
+    ).toEqual([{ prestacionId: undefined, dias: ['lunes'], entrada: undefined, salida: undefined }]);
+    expect(parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: [], horarios: 'lunes' }))?.datosTraslado?.horarios).toEqual([]);
   });
 
-  it('un valor que no es arreglo (contrato roto) se normaliza a [], no tumba la fila', () => {
-    const presupuesto = parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: 'lunes' }));
+  it('sin la clave horarios (migración/EF todavía sin aplicar): el horario único viejo se arma como un renglón', () => {
+    const presupuesto = parsePresupuestoApi(
+      presupuestoApiCompleto({
+        prestacionId: 'prestacion-kine',
+        diasSemana: ['lunes', 'miercoles'],
+        horarioEntrada: '08:00',
+        horarioSalida: '12:00',
+      }),
+    );
 
-    expect(presupuesto).not.toBeNull();
-    expect(presupuesto?.datosTraslado?.diasSemana).toEqual([]);
+    expect(presupuesto?.datosTraslado?.horarios).toEqual([
+      { prestacionId: 'prestacion-kine', dias: ['lunes', 'miercoles'], entrada: '08:00', salida: '12:00' },
+    ]);
   });
 
-  it('los 7 valores válidos de la unión se aceptan todos', () => {
-    const todos = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
-    const presupuesto = parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: todos }));
-
-    expect(presupuesto?.datosTraslado?.diasSemana).toEqual(todos);
+  it('sin la clave horarios y sin horario ni días viejos: grilla vacía', () => {
+    expect(parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: [] }))?.datosTraslado?.horarios).toEqual([]);
   });
 });
 
-// -----------------------------------------------------------------------------------------------
-// 5.4/5.5 — datosTraslado (bloque completo, design.md D2)
-// -----------------------------------------------------------------------------------------------
-
 describe('parsePresupuestoApi — datosTraslado (5.4, bloque completo)', () => {
-  it('las 10 claves planas presentes se mapean al bloque anidado', () => {
+  it('las claves planas presentes se mapean al bloque anidado', () => {
     const presupuesto = parsePresupuestoApi(
       presupuestoApiCompleto({
         origenIda: 'Casa',
         destinoIda: 'Escuela',
         origenVuelta: 'Escuela',
         destinoVuelta: 'Casa',
-        horarioEntrada: '08:00',
-        horarioSalida: '12:00',
         kmIda: 5.5,
         kmVuelta: 5.5,
         diasSemana: ['lunes', 'martes'],
+        horarios: [{ dias: ['lunes', 'martes'], entrada: '08:00', salida: '12:00' }],
         diasMensuales: 20,
       }),
     );
@@ -347,11 +360,10 @@ describe('parsePresupuestoApi — datosTraslado (5.4, bloque completo)', () => {
       destinoIda: 'Escuela',
       origenVuelta: 'Escuela',
       destinoVuelta: 'Casa',
-      horarioEntrada: '08:00',
-      horarioSalida: '12:00',
       kmIda: 5.5,
       kmVuelta: 5.5,
-      diasSemana: ['lunes', 'martes'],
+      valorKm: undefined,
+      horarios: [{ prestacionId: undefined, dias: ['lunes', 'martes'], entrada: '08:00', salida: '12:00' }],
       diasMensuales: 20,
     });
   });
@@ -362,83 +374,74 @@ describe('parsePresupuestoApi — datosTraslado (5.4, bloque completo)', () => {
     expect(presupuesto).not.toBeNull();
     expect(presupuesto?.datosTraslado).toBeUndefined();
   });
-
-  it('solo diasSemana presente (resto sin cargar): datosTraslado se arma con las demás sub-claves undefined', () => {
-    const presupuesto = parsePresupuestoApi(presupuestoApiCompleto({ diasSemana: [] }));
-
-    expect(presupuesto?.datosTraslado).toEqual({
-      origenIda: undefined,
-      destinoIda: undefined,
-      origenVuelta: undefined,
-      destinoVuelta: undefined,
-      horarioEntrada: undefined,
-      horarioSalida: undefined,
-      kmIda: undefined,
-      kmVuelta: undefined,
-      diasSemana: [],
-      diasMensuales: undefined,
-    });
-  });
 });
 
 describe('toCrearPresupuestoPayload — datosTraslado (5.4)', () => {
-  it('datosTraslado presente se aplana a las 10 claves planas del body', () => {
+  it('datosTraslado presente se aplana; la grilla viaja y diasSemana se deriva de ella', () => {
     const payload = toCrearPresupuestoPayload(
       nuevoPresupuestoMinimo({
         datosTraslado: {
           origenIda: 'Casa',
           destinoIda: 'Escuela',
-          horarioEntrada: '08:00',
           kmIda: 5.5,
-          diasSemana: ['lunes', 'martes'],
+          horarios: [
+            { prestacionId: 'prestacion-kine', dias: ['jueves', 'martes'], entrada: '12:00', salida: '14:00' },
+            { dias: ['sabado'], entrada: '10:00' },
+          ],
         },
       }),
     );
 
     expect(payload.origenIda).toBe('Casa');
     expect(payload.destinoIda).toBe('Escuela');
-    expect(payload.horarioEntrada).toBe('08:00');
     expect(payload.kmIda).toBe(5.5);
-    expect(payload.diasSemana).toEqual(['lunes', 'martes']);
+    expect(payload.horarios).toEqual([
+      { prestacionId: 'prestacion-kine', dias: ['jueves', 'martes'], entrada: '12:00', salida: '14:00' },
+      { dias: ['sabado'], entrada: '10:00' },
+    ]);
+    expect(payload.diasSemana).toEqual(['martes', 'jueves', 'sabado']);
     expect('origenVuelta' in payload).toBe(false);
-    expect('kmVuelta' in payload).toBe(false);
+    expect('horarioEntrada' in payload).toBe(false);
   });
 
-  it('datosTraslado ausente: ninguna de las 10 claves aparece en el body', () => {
+  it('datosTraslado ausente: ninguna clave del bloque aparece en el body', () => {
     const payload = toCrearPresupuestoPayload(nuevoPresupuestoMinimo());
 
     for (const clave of [
       'origenIda', 'destinoIda', 'origenVuelta', 'destinoVuelta',
-      'horarioEntrada', 'horarioSalida', 'kmIda', 'kmVuelta', 'diasSemana', 'diasMensuales',
+      'horarios', 'kmIda', 'kmVuelta', 'diasSemana', 'diasMensuales',
     ]) {
       expect(clave in payload).toBe(false);
     }
   });
 
-  it('datosTraslado con diasSemana vacío igual manda la clave (diasSemana no es opcional en el bloque)', () => {
-    const payload = toCrearPresupuestoPayload(
-      nuevoPresupuestoMinimo({ datosTraslado: { diasSemana: [] } }),
-    );
+  it('grilla vacía igual manda horarios: [] y diasSemana: []', () => {
+    const payload = toCrearPresupuestoPayload(nuevoPresupuestoMinimo({ datosTraslado: { horarios: [] } }));
 
+    expect(payload.horarios).toEqual([]);
     expect(payload.diasSemana).toEqual([]);
   });
 });
 
 describe('toActualizarPresupuestoPayload — datosTraslado (5.4, D6b)', () => {
-  it('datosTraslado presente en cambios se aplana entero, reemplazando el bloque', () => {
+  it('datosTraslado presente en cambios se aplana entero, reemplazando el bloque (grilla incluida)', () => {
     const payload = toActualizarPresupuestoPayload({
-      datosTraslado: { origenIda: 'Casa nueva', diasSemana: ['viernes'] },
+      datosTraslado: { origenIda: 'Casa nueva', horarios: [{ dias: ['viernes'], entrada: '09:00' }] },
     });
 
-    expect(payload).toEqual({ origenIda: 'Casa nueva', diasSemana: ['viernes'] });
+    expect(payload).toEqual({
+      origenIda: 'Casa nueva',
+      horarios: [{ dias: ['viernes'], entrada: '09:00' }],
+      diasSemana: ['viernes'],
+    });
   });
 
-  it('datosTraslado ausente en cambios (ej. editar solo el monto): ninguna de las 10 claves viaja', () => {
+  it('datosTraslado ausente en cambios (ej. editar solo el monto): ninguna clave del bloque viaja', () => {
     const payload = toActualizarPresupuestoPayload({ monto: 1000 });
 
     for (const clave of [
       'origenIda', 'destinoIda', 'origenVuelta', 'destinoVuelta',
-      'horarioEntrada', 'horarioSalida', 'kmIda', 'kmVuelta', 'diasSemana', 'diasMensuales',
+      'horarios', 'kmIda', 'kmVuelta', 'diasSemana', 'diasMensuales',
     ]) {
       expect(clave in payload).toBe(false);
     }
@@ -584,14 +587,14 @@ describe('datosTraslado.valorKm', () => {
   });
 
   it('viaja en el alta y en la edición cuando está cargado', () => {
-    const datosTraslado = { diasSemana: [], valorKm: 905.31 };
+    const datosTraslado = { horarios: [], valorKm: 905.31 };
 
     expect(toCrearPresupuestoPayload(nuevoPresupuestoMinimo({ datosTraslado })).valorKm).toBe(905.31);
     expect(toActualizarPresupuestoPayload({ datosTraslado }).valorKm).toBe(905.31);
   });
 
   it('no viaja si no está cargado', () => {
-    const datosTraslado = { diasSemana: [] };
+    const datosTraslado = { horarios: [] };
 
     expect('valorKm' in toCrearPresupuestoPayload(nuevoPresupuestoMinimo({ datosTraslado }))).toBe(false);
     expect('valorKm' in toActualizarPresupuestoPayload({ datosTraslado })).toBe(false);

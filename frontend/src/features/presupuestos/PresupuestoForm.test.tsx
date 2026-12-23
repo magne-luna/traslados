@@ -332,7 +332,7 @@ describe('PresupuestoForm — bifurcación (design.md D9)', () => {
 
     await user.selectOptions(screen.getByLabelText(/prestación/i), 'prestacion-kine');
     await user.type(screen.getByLabelText(/^monto de la línea$/i), '100');
-    await user.click(screen.getByRole('button', { name: /agregar/i }));
+    await user.click(screen.getByRole('button', { name: /^agregar$/i }));
 
     // El campo monto simple pasa a solo-lectura y refleja la suma en vivo (D9).
     expect(screen.getByLabelText(/^monto \(estimaci/i)).toHaveValue(100);
@@ -361,11 +361,11 @@ describe('PresupuestoForm — bifurcación (design.md D9)', () => {
 
     await user.selectOptions(screen.getByLabelText(/prestación/i), 'prestacion-kine');
     await user.type(screen.getByLabelText(/^monto de la línea$/i), '100');
-    await user.click(screen.getByRole('button', { name: /agregar/i }));
+    await user.click(screen.getByRole('button', { name: /^agregar$/i }));
 
     await user.selectOptions(screen.getByLabelText(/prestación/i), 'prestacion-fono');
     await user.type(screen.getByLabelText(/^monto de la línea$/i), '50');
-    await user.click(screen.getByRole('button', { name: /agregar/i }));
+    await user.click(screen.getByRole('button', { name: /^agregar$/i }));
 
     await user.click(screen.getByRole('button', { name: /guardar/i }));
 
@@ -460,7 +460,7 @@ describe('PresupuestoForm — bifurcación (design.md D9)', () => {
     await elegirEnCombobox(screen.getByLabelText(/paciente/i), 'paciente-martina');
     await user.selectOptions(screen.getByLabelText(/prestación/i), 'prestacion-kine');
     await user.type(screen.getByLabelText(/^monto de la línea$/i), '100');
-    await user.click(screen.getByRole('button', { name: /agregar/i }));
+    await user.click(screen.getByRole('button', { name: /^agregar$/i }));
 
     expect(screen.queryByText(/no hay líneas/i)).not.toBeInTheDocument();
 
@@ -736,7 +736,9 @@ describe('PresupuestoForm — datos de traslado y cálculo en vivo (tasks.md 8.4
     await user.type(screen.getByLabelText(/^destino \(ida\)$/i), 'Escuela especial');
     await user.type(screen.getByLabelText(/^km \(ida\)$/i), '10');
     await user.type(screen.getByLabelText(/días mensuales/i), '20');
-    await user.click(screen.getByRole('checkbox', { name: /^lunes$/i }));
+    // Grilla de horarios (propuesta punto 3): un renglón, lunes.
+    await user.click(screen.getByRole('button', { name: /agregar horario/i }));
+    await user.click(screen.getByLabelText('Lunes (horario 1)'));
     await user.click(screen.getByRole('button', { name: /guardar/i }));
 
     expect(onSubmit).toHaveBeenCalledWith<[PresupuestoFormSubmission]>({
@@ -747,7 +749,7 @@ describe('PresupuestoForm — datos de traslado y cálculo en vivo (tasks.md 8.4
           destinoIda: 'Escuela especial',
           kmIda: 10,
           diasMensuales: 20,
-          diasSemana: ['lunes'],
+          horarios: [{ dias: ['lunes'] }],
         }),
       }),
     });
@@ -808,7 +810,7 @@ describe('PresupuestoForm — traer destinos habituales del paciente (tasks.md 8
     expect(boton).toBeDisabled();
   });
 
-  it('paciente con destinos habituales: copia días, horario y origen/destino a los campos, editables', async () => {
+  it('paciente con destinos habituales: copia origen/destino y arma la grilla de horarios, editables', async () => {
     const user = userEvent.setup();
     const repository: Pick<RecorridoHabitualRepository, 'list'> = {
       list: vi.fn().mockResolvedValue([
@@ -842,8 +844,8 @@ describe('PresupuestoForm — traer destinos habituales del paciente (tasks.md 8
 
     expect(await screen.findByLabelText(/^origen \(ida\)$/i)).toHaveValue('San Martín 123, Quilmes');
     expect(screen.getByLabelText(/^destino \(ida\)$/i)).toHaveValue('Belgrano 456, Quilmes');
-    expect(screen.getByLabelText(/^horario de entrada$/i)).toHaveValue('08:00');
-    expect(screen.getByRole('checkbox', { name: /^lunes$/i })).toBeChecked();
+    expect(screen.getByLabelText('Entrada (horario 1)')).toHaveValue('08:00');
+    expect(screen.getByLabelText('Lunes (horario 1)')).toBeChecked();
 
     await user.clear(screen.getByLabelText(/^origen \(ida\)$/i));
     await user.type(screen.getByLabelText(/^origen \(ida\)$/i), 'Otra dirección');

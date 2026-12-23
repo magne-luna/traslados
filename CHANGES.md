@@ -1056,6 +1056,11 @@ C-01 → C-02 → C-04 → C-05 → C-06 → C-07*
   Andrea): OQ-1 se resuelve leyendo `presupuesto.monto` como tope **mensual** — a revisar si la
   respuesta real de Andrea difiere. **Sin archivar todavía** — pendientes: 8.4 (verificación manual
   con 2 cuentas reales) y 0.6 (enviar OQ-1/OQ-2 a Andrea, OQ-3 a Enzo).
+- **⚠️ Discrepancia con Traslados-Modelo-Datos.docx — grilla de horarios (2026-12-22)**: propuesta
+  "punto 3" aceptada por Andrea. `facturacion.presupuesto.horarios` (JSONB, un renglón por
+  terapia + días + entrada/salida) reemplaza al horario único; no está en el docx. Implementado
+  directo, sin change OpenSpec (decisión de la usuaria). Detalle en
+  `knowledge-base/04_modelo_de_datos.md` §Discrepancias. Deploy pendiente: `docs/PENDIENTE-ENZO.md` §5.
 
 ### [C-10] `hojas-de-ruta-recorridos`
 - **Estado**: `[x]` completado (FE-5 frontend-only, 2026-07-25)

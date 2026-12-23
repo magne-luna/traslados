@@ -11,11 +11,13 @@ import type {
   ActualizacionPresupuesto,
   ArchivoAdjunto,
   DatosTraslado,
+  HorarioTraslado,
   NuevoPresupuesto,
   Presupuesto,
   PresupuestoLinea,
 } from '../../types/presupuesto';
 import type { DiaSemana } from '../../types/recorridoHabitual';
+import { diasDeLaGrilla } from './horarios';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -87,14 +89,35 @@ function parseDatosTraslado(value: Record<string, unknown>): DatosTraslado | und
     destinoIda: readOptionalString(value, 'destinoIda'),
     origenVuelta: readOptionalString(value, 'origenVuelta'),
     destinoVuelta: readOptionalString(value, 'destinoVuelta'),
-    horarioEntrada: readOptionalString(value, 'horarioEntrada'),
-    horarioSalida: readOptionalString(value, 'horarioSalida'),
     kmIda: readOptionalNumber(value, 'kmIda'),
     kmVuelta: readOptionalNumber(value, 'kmVuelta'),
     valorKm: readOptionalNumber(value, 'valorKm'),
-    diasSemana: parseDiasSemana(value.diasSemana),
+    horarios: 'horarios' in value ? parseHorarios(value.horarios) : horariosDesdeHorarioUnico(value),
     diasMensuales: readOptionalNumber(value, 'diasMensuales'),
   };
+}
+
+/** Grilla de horarios (propuesta punto 3). Renglones que no son objeto se descartan; los días de
+ * cada renglón pasan por el type guard de `parseDiasSemana`. */
+function parseHorarios(value: unknown): HorarioTraslado[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((renglon) => ({
+    prestacionId: readOptionalString(renglon, 'prestacionId'),
+    dias: parseDiasSemana(renglon.dias),
+    entrada: readOptionalString(renglon, 'entrada'),
+    salida: readOptionalString(renglon, 'salida'),
+  }));
+}
+
+/** Fallback mientras la migración/EF de la grilla no estén aplicadas (la respuesta no trae
+ * `horarios`): el horario único viejo + `diasSemana` se presentan como el primer renglón, igual que
+ * hace el backfill de la migración. Sin nada cargado, grilla vacía. */
+function horariosDesdeHorarioUnico(value: Record<string, unknown>): HorarioTraslado[] {
+  const dias = parseDiasSemana(value.diasSemana);
+  const entrada = readOptionalString(value, 'horarioEntrada');
+  const salida = readOptionalString(value, 'horarioSalida');
+  if (dias.length === 0 && entrada === undefined && salida === undefined) return [];
+  return [{ prestacionId: readOptionalString(value, 'prestacionId'), dias, entrada, salida }];
 }
 
 // -------------------------------------------------------------------------------------------
@@ -252,11 +275,12 @@ export interface CrearPresupuestoPayload {
   destinoIda?: string;
   origenVuelta?: string;
   destinoVuelta?: string;
-  horarioEntrada?: string;
-  horarioSalida?: string;
   kmIda?: number;
   kmVuelta?: number;
   valorKm?: number;
+  /** Grilla de horarios (propuesta punto 3). */
+  horarios?: HorarioTraslado[];
+  /** Derivado de `horarios` (unión de días), nunca cargado aparte. */
   diasSemana?: DiaSemana[];
   diasMensuales?: number;
 }
@@ -298,12 +322,11 @@ export function toCrearPresupuestoPayload(nuevo: NuevoPresupuesto): CrearPresupu
     if (datosTraslado.destinoIda !== undefined) payload.destinoIda = datosTraslado.destinoIda;
     if (datosTraslado.origenVuelta !== undefined) payload.origenVuelta = datosTraslado.origenVuelta;
     if (datosTraslado.destinoVuelta !== undefined) payload.destinoVuelta = datosTraslado.destinoVuelta;
-    if (datosTraslado.horarioEntrada !== undefined) payload.horarioEntrada = datosTraslado.horarioEntrada;
-    if (datosTraslado.horarioSalida !== undefined) payload.horarioSalida = datosTraslado.horarioSalida;
     if (datosTraslado.kmIda !== undefined) payload.kmIda = datosTraslado.kmIda;
     if (datosTraslado.kmVuelta !== undefined) payload.kmVuelta = datosTraslado.kmVuelta;
     if (datosTraslado.valorKm !== undefined) payload.valorKm = datosTraslado.valorKm;
-    payload.diasSemana = datosTraslado.diasSemana;
+    payload.horarios = datosTraslado.horarios;
+    payload.diasSemana = diasDeLaGrilla(datosTraslado.horarios);
     if (datosTraslado.diasMensuales !== undefined) payload.diasMensuales = datosTraslado.diasMensuales;
   }
 
@@ -352,12 +375,11 @@ export function toActualizarPresupuestoPayload(cambios: ActualizacionPresupuesto
     if (datosTraslado.destinoIda !== undefined) payload.destinoIda = datosTraslado.destinoIda;
     if (datosTraslado.origenVuelta !== undefined) payload.origenVuelta = datosTraslado.origenVuelta;
     if (datosTraslado.destinoVuelta !== undefined) payload.destinoVuelta = datosTraslado.destinoVuelta;
-    if (datosTraslado.horarioEntrada !== undefined) payload.horarioEntrada = datosTraslado.horarioEntrada;
-    if (datosTraslado.horarioSalida !== undefined) payload.horarioSalida = datosTraslado.horarioSalida;
     if (datosTraslado.kmIda !== undefined) payload.kmIda = datosTraslado.kmIda;
     if (datosTraslado.kmVuelta !== undefined) payload.kmVuelta = datosTraslado.kmVuelta;
     if (datosTraslado.valorKm !== undefined) payload.valorKm = datosTraslado.valorKm;
-    payload.diasSemana = datosTraslado.diasSemana;
+    payload.horarios = datosTraslado.horarios;
+    payload.diasSemana = diasDeLaGrilla(datosTraslado.horarios);
     if (datosTraslado.diasMensuales !== undefined) payload.diasMensuales = datosTraslado.diasMensuales;
   }
 

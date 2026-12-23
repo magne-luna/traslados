@@ -148,3 +148,36 @@ razón social, domicilio, IIBB e inicio de actividades, y la leyenda de homologa
 estar. ⚠️ Es una factura real: para anularla hay que emitir una nota de crédito.
 Si ARCA devuelve error de autorización, revisar que en el "Administrador de Relaciones" esté
 asociado el alias del certificado al servicio WSFE.
+
+---
+
+## 5. Horarios por día y por terapia en presupuestos + espacios en nombres — ⏳ pendiente
+
+**Qué es:** dos pedidos de Andrea (2026-12-21/22):
+- El presupuesto pasa de un solo horario de entrada/salida a una **grilla de horarios** (un renglón
+  por terapia + días + entrada/salida).
+- Nombres y apellidos con espacios al principio (ej. `" SEGOVIA"`) salían primeros en todos los
+  listados. Un trigger los recorta al guardar y la migración limpia los ya cargados.
+
+**Qué pasa hoy:** el front ya está subido. Hasta que se aplique esto, la grilla **se muestra** (el
+front arma un renglón con el horario viejo) pero **no se guarda**: la edge function vieja ignora
+`horarios`. Y Segovia sigue apareciendo primero.
+
+**Qué falta, en este orden (el orden importa):**
+
+1. Aplicar las dos migraciones:
+   ```
+   supabase db push
+   ```
+   Archivos: `supabase/migrations/20261221120000_recortar_espacios_nombres.sql` y
+   `supabase/migrations/20261222120000_presupuesto_horarios.sql` (agrega `horarios`, migra el
+   horario viejo de cada presupuesto como primer renglón y redefine las 2 RPC de alta).
+
+2. Deployar la edge function (lee y escribe `horarios`):
+   ```
+   supabase functions deploy presupuestos
+   ```
+
+**Cómo probar:** crear un presupuesto con dos renglones de horario distintos, guardarlo y volver a
+abrirlo: tienen que aparecer los dos. En Pacientes, Segovia tiene que quedar en la S.
+

@@ -129,6 +129,14 @@ real). Los puntos marcados como "cartel en UI" ya están señalizados con `Aviso
 pantallas correspondientes (Obras Sociales, Vehículos); el resto no tiene pantalla propia todavía,
 así que queda anotado acá hasta que se construya esa feature.
 
+- **Grilla de horarios del presupuesto** — propuesta "punto 3" aceptada por Andrea (2026-12-22):
+  el docx no tiene horarios por día ni por terapia. Se agregó `facturacion.presupuesto.horarios
+  JSONB NOT NULL DEFAULT '[]'` (un renglón `{prestacion_id, dias, entrada, salida}` por horario,
+  migración `20261222120000_presupuesto_horarios.sql`). Reemplaza a `horario_entrada`/
+  `horario_salida`, que quedan en la tabla sin escribirse (rollback); `dias_semana` se sigue
+  guardando como unión de los días de la grilla. Supuesto sin confirmar por el cliente: todos los
+  renglones comparten origen/destino/km — si cada terapia va a otro lugar, se suman esos campos al
+  renglón (JSONB, sin migrar).
 - **Datos del paciente por año** — reunión con Andrea (2026-10-07), change
   `datos-paciente-por-anio`: el docx no tiene año en Prestaciones ni en Recorridos. Se agregó
   `anio` a `pacientes.prestaciones` y `pacientes.recorridos` (lo existente quedó en 2026; "X 2027"

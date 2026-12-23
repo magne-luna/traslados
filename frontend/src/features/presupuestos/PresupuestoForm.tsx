@@ -8,10 +8,11 @@ import { iconSubirArchivo } from '../../design-system/icons';
 import type { ArchivoAdjunto, DatosTraslado, PresupuestoLinea } from '../../shared/types/presupuesto';
 import type { PacienteResumen } from '../../shared/types/paciente';
 import type { ObraSocial } from '../../shared/types/obraSocial';
-import type { DiaSemana, RecorridoHabitual } from '../../shared/types/recorridoHabitual';
+import type { RecorridoHabitual } from '../../shared/types/recorridoHabitual';
 import type { RecorridoHabitualRepository } from '../../shared/lib/pacientes/RecorridoHabitualRepository';
 import { calcularKmMensuales, calcularMontoMensualEstimado, calcularViajesMensuales } from '../../shared/lib/presupuestos/calculoViajes';
 import { construirDatosTrasladoDesdeRecorridos } from './construirDatosTrasladoDesdeRecorridos';
+import { HorariosEditor } from './HorariosEditor';
 import { PresupuestoLineasEditor, type LineaPresupuesto } from './PresupuestoLineasEditor';
 import { seleccionables } from '../../shared/lib/seleccionables';
 import {
@@ -57,7 +58,7 @@ export interface PresupuestoFormValues {
   conDependencia?: boolean;
   /**
    * Bloque de datos del formulario de traslado de la obra social (tasks.md 8.4/8.5, design.md D2).
-   * `undefined` mientras no se cargó ningún campo del bloque — recién se crea (con `diasSemana: []`)
+   * `undefined` mientras no se cargó ningún campo del bloque — recién se crea (con `horarios: []`)
    * al tocar el primer campo o al usar "Traer de los destinos habituales del paciente".
    */
   datosTraslado?: DatosTraslado;
@@ -104,19 +105,9 @@ interface PresupuestoFormProps {
   submitError?: string | null;
 }
 
-/** `datosTraslado` vacío (tasks.md 8.4): `diasSemana: []` nunca `undefined` — la columna real es
- * `NOT NULL DEFAULT '{}'` (design.md D2). */
-const DATOS_TRASLADO_VACIO: DatosTraslado = { diasSemana: [] };
-
-const DIAS_SEMANA_OPCIONES: { value: DiaSemana; label: string }[] = [
-  { value: 'lunes', label: 'Lunes' },
-  { value: 'martes', label: 'Martes' },
-  { value: 'miercoles', label: 'Miércoles' },
-  { value: 'jueves', label: 'Jueves' },
-  { value: 'viernes', label: 'Viernes' },
-  { value: 'sabado', label: 'Sábado' },
-  { value: 'domingo', label: 'Domingo' },
-];
+/** `datosTraslado` vacío (tasks.md 8.4): grilla de horarios `[]`, nunca `undefined` — la columna
+ * real es `NOT NULL DEFAULT '[]'`. */
+const DATOS_TRASLADO_VACIO: DatosTraslado = { horarios: [] };
 
 // Mismo criterio que AutorizacionForm/FacturaForm: label suelto (no Label del design system, que
 // exige htmlFor sobre un control real) para el bloque de obra social, que a partir de este fix
@@ -285,16 +276,6 @@ export function PresupuestoForm({
 
   function setDatosTraslado(patch: Partial<DatosTraslado>) {
     setValues((prev) => ({ ...prev, datosTraslado: { ...(prev.datosTraslado ?? DATOS_TRASLADO_VACIO), ...patch } }));
-  }
-
-  function toggleDiaSemana(dia: DiaSemana) {
-    const yaMarcado = datosTraslado.diasSemana.includes(dia);
-    const siguientes = yaMarcado
-      ? datosTraslado.diasSemana.filter((d) => d !== dia)
-      : DIAS_SEMANA_OPCIONES.map((opcion) => opcion.value).filter(
-          (d) => d === dia || datosTraslado.diasSemana.includes(d),
-        );
-    setDatosTraslado({ diasSemana: siguientes });
   }
 
   // tieneVuelta se DERIVA de que haya tramo de vuelta cargado — no es una columna aparte
@@ -765,24 +746,6 @@ export function PresupuestoForm({
                 onChange={(event) => setDatosTraslado({ destinoVuelta: event.target.value || undefined })}
               />
             </Field>
-            <Field label="Horario de entrada" htmlFor={`${formId}-horario-entrada`}>
-              <Input
-                id={`${formId}-horario-entrada`}
-                type="time"
-                density="comfortable"
-                value={datosTraslado.horarioEntrada ?? ''}
-                onChange={(event) => setDatosTraslado({ horarioEntrada: event.target.value || undefined })}
-              />
-            </Field>
-            <Field label="Horario de salida" htmlFor={`${formId}-horario-salida`}>
-              <Input
-                id={`${formId}-horario-salida`}
-                type="time"
-                density="comfortable"
-                value={datosTraslado.horarioSalida ?? ''}
-                onChange={(event) => setDatosTraslado({ horarioSalida: event.target.value || undefined })}
-              />
-            </Field>
             <Field label="Km (ida)" htmlFor={`${formId}-km-ida`}>
               <CampoNumerico
                 id={`${formId}-km-ida`}
@@ -831,25 +794,15 @@ export function PresupuestoForm({
             </Alert>
           </div>
 
-          <div className="mt-md flex flex-col gap-xs">
-            <span className="font-body text-[12px] font-semibold text-muted">Días de la semana</span>
-            <div className="flex flex-wrap gap-xs">
-              {DIAS_SEMANA_OPCIONES.map((opcion) => (
-                <label
-                  key={opcion.value}
-                  htmlFor={`${formId}-dia-${opcion.value}`}
-                  className="flex items-center gap-xs rounded-sm border border-border px-md py-xs font-body text-[13px] text-text"
-                >
-                  <input
-                    id={`${formId}-dia-${opcion.value}`}
-                    type="checkbox"
-                    checked={datosTraslado.diasSemana.includes(opcion.value)}
-                    onChange={() => toggleDiaSemana(opcion.value)}
-                  />
-                  {opcion.label}
-                </label>
-              ))}
-            </div>
+          {/* Grilla de horarios por día y por terapia (propuesta punto 3, Andrea 2026-12-22):
+              reemplaza al horario único y a los checkboxes de días sueltos — los días del
+              presupuesto se derivan de la grilla al guardar. */}
+          <div className="mt-md">
+            <HorariosEditor
+              horarios={datosTraslado.horarios}
+              prestaciones={prestacionesActivas}
+              onChange={(horarios) => setDatosTraslado({ horarios })}
+            />
           </div>
 
           {/* Viajes/km mensuales calculados en vivo (tasks.md 8.4, design.md D4): mismo espíritu

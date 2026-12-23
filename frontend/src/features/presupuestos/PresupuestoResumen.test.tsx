@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ObraSocial } from '../../shared/types/obraSocial';
 import type { Paciente } from '../../shared/types/paciente';
@@ -269,34 +269,55 @@ describe('PresupuestoResumen — vigencia, CD/SD y datos de traslado (tasks.md 8
     expect(screen.getByText('Sin datos de traslado')).toBeInTheDocument();
   });
 
-  it('con datosTraslado cargado: muestra origen/destino, horarios, km y días de la semana traducidos', () => {
+  it('con datosTraslado cargado: muestra origen/destino, km, días mensuales y la grilla de horarios', () => {
     const presupuesto: Presupuesto = {
       ...presupuestoMartina,
       datosTraslado: {
         origenIda: 'San Martín 123',
         destinoIda: 'Escuela especial',
-        horarioEntrada: '08:00',
         kmIda: 10,
-        diasSemana: ['lunes', 'miercoles'],
+        horarios: [
+          { prestacionId: 'prestacion-kine', dias: ['martes', 'jueves'], entrada: '12:00', salida: '14:00' },
+          { dias: ['lunes', 'miercoles', 'viernes'], entrada: '08:00' },
+        ],
         diasMensuales: 20,
       },
     };
+    const conKine: Paciente = {
+      ...martina,
+      prestaciones: [{ id: 'prestacion-kine', pacienteId: martina.id, nombre: 'Kinesiología', activa: true, anio: 2026 }],
+    };
 
-    render(<PresupuestoResumen presupuesto={presupuesto} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);
+    render(<PresupuestoResumen presupuesto={presupuesto} paciente={conKine} obraSocial={osecac} onEdit={vi.fn()} />);
 
     expect(screen.getByText('Datos de traslado')).toBeInTheDocument();
     expect(screen.getByText('San Martín 123')).toBeInTheDocument();
     expect(screen.getByText('Escuela especial')).toBeInTheDocument();
-    expect(screen.getByText('08:00')).toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
-    expect(screen.getByText('Lunes, Miércoles')).toBeInTheDocument();
     expect(screen.getByText('20')).toBeInTheDocument();
+
+    // Grilla de horarios (propuesta punto 3): una fila por renglón.
+    const filas = within(screen.getByRole('table', { name: /horarios/i })).getAllByRole('row');
+    expect(filas.map((fila) => fila.textContent)).toEqual([
+      'TerapiaDíasEntradaSalida',
+      'KinesiologíaMar y Jue12:0014:00',
+      '—Lun, Mié y Vie08:00—',
+    ]);
+  });
+
+  it('con la grilla de horarios vacía: muestra "Sin horarios cargados"', () => {
+    const presupuesto: Presupuesto = { ...presupuestoMartina, datosTraslado: { origenIda: 'Casa', horarios: [] } };
+
+    render(<PresupuestoResumen presupuesto={presupuesto} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);
+
+    expect(screen.getByText('Sin horarios cargados')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: /horarios/i })).not.toBeInTheDocument();
   });
 
   it('con datosTraslado cargado pero campos individuales sin cargar (ej. solo ida, sin vuelta): muestra "Sin cargar" por campo, no un valor inventado', () => {
     const presupuesto: Presupuesto = {
       ...presupuestoMartina,
-      datosTraslado: { origenIda: 'San Martín 123', diasSemana: [] },
+      datosTraslado: { origenIda: 'San Martín 123', horarios: [] },
     };
 
     render(<PresupuestoResumen presupuesto={presupuesto} paciente={martina} obraSocial={osecac} onEdit={vi.fn()} />);

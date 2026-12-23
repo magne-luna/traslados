@@ -77,6 +77,18 @@ export interface PresupuestoLinea {
   orden: number;
 }
 
+/** Renglón de la grilla de horarios del presupuesto (propuesta punto 3, 2026-12-22). Mismo lugar y
+ * mismos km para todos los renglones (default elegido sin respuesta del cliente): si algún día cada
+ * terapia va a otro lugar, se agregan origen/destino/km acá, sin migrar (la columna es JSONB). */
+export interface HorarioTraslado {
+  /** Terapia (`pacientes.prestaciones`) a la que corresponde el renglón; ausente = sin asignar. */
+  prestacionId?: string;
+  dias: DiaSemana[];
+  /** Formato `'HH:MM'`, mismo criterio que `RecorridoHabitual.hora`. */
+  entrada?: string;
+  salida?: string;
+}
+
 /**
  * Bloque de datos del formulario de traslado presentado a la obra social
  * (`presupuestos-vigencia-datos-traslado-vista-previa` design.md D2, Discrepancia 4 — ausente del
@@ -102,9 +114,12 @@ export interface DatosTraslado {
    */
   origenVuelta?: string;
   destinoVuelta?: string;
-  /** Formato `'HH:MM'`, mismo criterio que `RecorridoHabitual.hora` (D2). */
-  horarioEntrada?: string;
-  horarioSalida?: string;
+  /**
+   * Grilla de horarios (propuesta punto 3, aceptada por Andrea 2026-12-22): un renglón por cada
+   * combinación de días + horario, opcionalmente asociado a una terapia. Reemplaza al par
+   * `horarioEntrada`/`horarioSalida` único. `[]` = sin horarios cargados.
+   */
+  horarios: HorarioTraslado[];
   /** Kilómetros de ida/vuelta, carga manual (KB `04_modelo_de_datos.md:107`: "nomenclador, carga
    * manual"). Este change guarda `conDependencia` como booleano y deja el km manual — NO automatiza
    * su valor según CD/SD (Open Question 1, D3). */
@@ -114,13 +129,6 @@ export interface DatosTraslado {
    * PRESUPUESTADO: la obra social puede autorizar menos, así que facturación sigue cargando su
    * propio `valorKm` a mano (`factura.ts`). */
   valorKm?: number;
-  /**
-   * Conjunto de días de la semana (`DiaSemana[]`, unión reusada de `recorridoHabitual.ts`, nunca la
-   * entidad). Requerido (no opcional en esta interfaz) porque la columna real es
-   * `TEXT[] NOT NULL DEFAULT '{}'`: "sin días cargados" se expresa como `[]`, nunca como
-   * `undefined`.
-   */
-  diasSemana: DiaSemana[];
   /**
    * Días mensuales NEGOCIADOS con la obra social, tal como figuran en el formulario — NO "días
    * hábiles del mes" calculados (D2): derivarlo del calendario sería inventar el dato. Insumo de

@@ -1,9 +1,11 @@
 import { Button, Chip, InlineIcon } from '../../design-system/components';
 import { Card } from '../../design-system/layout';
 import { iconCalendario, iconDocumento, iconMoneda } from '../../design-system/icons';
+import { Table, Td, Th, Tr } from '../../design-system/table';
 import type { ObraSocial } from '../../shared/types/obraSocial';
 import type { PacienteResumen } from '../../shared/types/paciente';
 import type { Presupuesto } from '../../shared/types/presupuesto';
+import type { DiaSemana } from '../../shared/types/recorridoHabitual';
 
 /** `vigenciaDesde – vigenciaHasta` (tasks.md 8.7, design.md D1), o "Sin vigencia cargada" —
  * mismo criterio que `PresupuestosList.textoVigencia`, nunca un rango inventado a partir de
@@ -23,15 +25,23 @@ function textoConDependencia(conDependencia: boolean | undefined): string {
   return conDependencia ? 'Sí' : 'No';
 }
 
-const DIA_SEMANA_LABEL: Record<string, string> = {
-  lunes: 'Lunes',
-  martes: 'Martes',
-  miercoles: 'Miércoles',
-  jueves: 'Jueves',
-  viernes: 'Viernes',
-  sabado: 'Sábado',
-  domingo: 'Domingo',
+const DIA_CORTO: Record<DiaSemana, string> = {
+  lunes: 'Lun',
+  martes: 'Mar',
+  miercoles: 'Mié',
+  jueves: 'Jue',
+  viernes: 'Vie',
+  sabado: 'Sáb',
+  domingo: 'Dom',
 };
+
+/** "Mar y Jue", "Lun, Mié y Vie" — mismo formato que la propuesta que aceptó Andrea. */
+function textoDias(dias: DiaSemana[]): string {
+  const cortos = dias.map((dia) => DIA_CORTO[dia]);
+  const ultimo = cortos.pop();
+  if (ultimo === undefined) return '—';
+  return cortos.length > 0 ? `${cortos.join(', ')} y ${ultimo}` : ultimo;
+}
 
 /** Un solo `undefined` = "sin cargar" (tasks.md 8.7, design.md D2): un campo suelto no cargado
  * dentro del bloque, nunca inventado. */
@@ -194,14 +204,6 @@ export function PresupuestoResumen({ presupuesto, paciente, obraSocial, onEdit }
               <span className="font-body text-[13px] text-ink">{textoOpcional(presupuesto.datosTraslado.destinoVuelta)}</span>
             </div>
             <div className="flex flex-col gap-0.5">
-              <span className="font-body text-[11px] text-muted">Horario de entrada</span>
-              <span className="font-body text-[13px] text-ink">{textoOpcional(presupuesto.datosTraslado.horarioEntrada)}</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="font-body text-[11px] text-muted">Horario de salida</span>
-              <span className="font-body text-[13px] text-ink">{textoOpcional(presupuesto.datosTraslado.horarioSalida)}</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
               <span className="font-body text-[11px] text-muted">Km (ida)</span>
               <span className="font-mono text-[13px] text-ink">{textoOpcional(presupuesto.datosTraslado.kmIda)}</span>
             </div>
@@ -216,18 +218,37 @@ export function PresupuestoResumen({ presupuesto, paciente, obraSocial, onEdit }
               </span>
             </div>
             <div className="flex flex-col gap-0.5">
-              <span className="font-body text-[11px] text-muted">Días de la semana</span>
-              <span className="font-body text-[13px] text-ink">
-                {presupuesto.datosTraslado.diasSemana.length > 0
-                  ? presupuesto.datosTraslado.diasSemana.map((dia) => DIA_SEMANA_LABEL[dia] ?? dia).join(', ')
-                  : 'Sin cargar'}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
               <span className="font-body text-[11px] text-muted">Días mensuales</span>
               <span className="font-mono text-[13px] text-ink">{textoOpcional(presupuesto.datosTraslado.diasMensuales)}</span>
             </div>
           </div>
+
+          {/* Grilla de horarios por día y por terapia (propuesta punto 3, Andrea 2026-12-22). */}
+          <span className="mt-sm font-body text-[11px] font-semibold text-muted">Horarios</span>
+          {presupuesto.datosTraslado.horarios.length === 0 ? (
+            <p className="m-0 font-body text-sm text-muted">Sin horarios cargados</p>
+          ) : (
+            <Table caption="Horarios del traslado">
+              <thead>
+                <Tr>
+                  <Th scope="col" align="left">Terapia</Th>
+                  <Th scope="col" align="left">Días</Th>
+                  <Th scope="col" align="left">Entrada</Th>
+                  <Th scope="col" align="left">Salida</Th>
+                </Tr>
+              </thead>
+              <tbody>
+                {presupuesto.datosTraslado.horarios.map((horario, indice) => (
+                  <Tr key={indice} divided>
+                    <Td>{horario.prestacionId ? nombrePrestacion(paciente, horario.prestacionId) : '—'}</Td>
+                    <Td>{textoDias(horario.dias)}</Td>
+                    <Td>{horario.entrada ?? '—'}</Td>
+                    <Td>{horario.salida ?? '—'}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
         </div>
       )}
 
